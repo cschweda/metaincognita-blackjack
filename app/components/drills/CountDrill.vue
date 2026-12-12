@@ -94,7 +94,10 @@ onBeforeUnmount(stopTimer)
 </script>
 
 <template>
-  <div class="space-y-3">
+  <div
+    class="space-y-3"
+    data-drill
+  >
     <p
       class="sr-only"
       role="status"
@@ -118,6 +121,7 @@ onBeforeUnmount(stopTimer)
           size="xs"
           :variant="level.id === lvl.id ? 'solid' : 'outline'"
           color="neutral"
+          :aria-pressed="level.id === lvl.id"
           :data-testid="`count-level-${lvl.id}`"
           @click="level = lvl"
         >
@@ -130,6 +134,8 @@ onBeforeUnmount(stopTimer)
           size="xs"
           :variant="speed.label === s.label ? 'solid' : 'outline'"
           color="neutral"
+          :aria-pressed="speed.label === s.label"
+          :data-testid="`count-speed-${s.label}`"
           @click="speed = s"
         >
           {{ s.label }}
@@ -138,6 +144,7 @@ onBeforeUnmount(stopTimer)
       <UButton
         color="primary"
         data-testid="count-start"
+        data-drill-focus
         @click="start"
       >
         Flash {{ TOTAL_CARDS }} cards

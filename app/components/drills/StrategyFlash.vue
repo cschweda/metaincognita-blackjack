@@ -158,7 +158,10 @@ const ACTION_LABEL: Record<Action, string> = {
 </script>
 
 <template>
-  <div class="space-y-3">
+  <div
+    class="space-y-3"
+    data-drill
+  >
     <p
       class="sr-only"
       role="status"
@@ -221,6 +224,7 @@ const ACTION_LABEL: Record<Action, string> = {
         color="primary"
         :variant="action === 'hit' || action === 'stand' ? 'solid' : 'soft'"
         :data-testid="`flash-${action}`"
+        data-drill-focus
         @click="answer(action)"
       >
         {{ ACTION_LABEL[action] }}

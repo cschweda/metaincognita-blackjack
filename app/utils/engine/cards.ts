@@ -61,3 +61,10 @@ export function shuffle<T>(items: readonly T[], rng: RNG): T[] {
 export function displayCard(card: Card): string {
   return `${RANK_DISPLAY[card.rank]}${SUIT_SYMBOLS[card.suit]}`
 }
+
+const RANK_NAMES: Readonly<Record<number, string>> = { 11: 'Jack', 12: 'Queen', 13: 'King', 14: 'Ace' }
+
+/** A card as it is spoken — "Queen of hearts", "7 of clubs" — for accessible names. */
+export function spokenCard(card: Card): string {
+  return `${RANK_NAMES[card.rank] ?? String(card.rank)} of ${card.suit}`
+}

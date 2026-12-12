@@ -5,7 +5,7 @@
  * Red for hearts/diamonds, dark for clubs/spades.
  */
 import { computed } from 'vue'
-import { RANK_DISPLAY, SUIT_SYMBOLS, type Card } from '~/utils/engine/cards'
+import { RANK_DISPLAY, SUIT_SYMBOLS, spokenCard, type Card } from '~/utils/engine/cards'
 
 const props = withDefaults(defineProps<{
   card?: Card | null
@@ -31,14 +31,11 @@ const isRed = computed(() => {
 
 const suitColor = computed(() => isRed.value ? 'var(--card-red)' : 'var(--card-black)')
 
-const RANK_NAMES: Record<number, string> = { 11: 'Jack', 12: 'Queen', 13: 'King', 14: 'Ace' }
-
 /** Accessible name: face-up cards are named; a face-down card is only ever "Face-down card" —
  *  the identity must not exist anywhere in the DOM before the reveal (count integrity). */
 const cardName = computed(() => {
   if (!props.faceUp || !props.card) return 'Face-down card'
-  const rank = RANK_NAMES[props.card.rank] ?? String(props.card.rank)
-  return `${rank} of ${props.card.suit}`
+  return spokenCard(props.card)
 })
 </script>
 
