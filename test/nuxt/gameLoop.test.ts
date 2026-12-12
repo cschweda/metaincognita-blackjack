@@ -453,7 +453,9 @@ describe('useGameLoop (quick mode)', () => {
     })).toBe(controlCards) // identical shoe continuation
   })
 
-  it('a refresh during the opening deal rewinds to the round start on the same shoe', async () => {
+  // This used to pin the opposite: the reload rewound to the round-1 checkpoint, on the same
+  // shoe — so the cards just seen came out again and the bet could be changed to suit them.
+  it('a refresh during the opening deal carries on with the round it interrupted', async () => {
     vi.useFakeTimers()
     freshHarness()
     const store = useBlackjackStore()
@@ -467,21 +469,23 @@ describe('useGameLoop (quick mode)', () => {
       await vi.runAllTimersAsync()
     }
     expect(loop.phase.value).toBe('complete')
-    const bankrollAfterRound1 = store.bankroll
     const countAfterRound1 = { ...store.countState! }
 
-    loop.beginRound(1000, {}) // round 2 deal starts pacing…
+    loop.beginRound(2500, {}) // round 2 deal starts pacing…
     await vi.advanceTimersByTimeAsync(100) // …and is interrupted mid-presentation
+    vi.clearAllTimers()
     vi.useRealTimers()
 
     __resetGameLoopForTests()
     const loop2 = useGameLoop()
     expect(loop2.restoreSession()).toBe(true)
-    // rewound to the round-1-complete checkpoint: same bankroll, same count, betting UI
-    expect(store.bankroll).toBe(bankrollAfterRound1)
-    expect(store.countState).toEqual(countAfterRound1)
-    expect(loop2.phase.value).toBe('complete')
+    // round 2 is under way (or already over) with the bet that was placed — never handed back
+    expect(store.history.length + (loop2.phase.value === 'complete' ? 0 : 1)).toBe(2)
+    expect(loop2.spotsView.value.find(v => v.occupant === 'hero')!.hands[0]!.bet).toBe(2500)
+    // every card of the deal is counted once, on top of round 1
+    expect(store.countState!.cardsSeen).toBeGreaterThanOrEqual(countAfterRound1.cardsSeen + 3)
     expect(loop2.queueIdle.value).toBe(true)
+    expect(store.pendingInput).toBeNull()
   })
 
   /** True if the next three rounds (played from wherever `probe`'s session currently sits) are

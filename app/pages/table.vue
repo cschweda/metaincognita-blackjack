@@ -40,7 +40,7 @@ const advisorRec = computed(() => {
 
 const insuranceAdvice = computed(() => {
   if (!store.settings || store.settings.advisor !== 'coach' || phase.value !== 'insurance') return undefined
-  return adviseInsurance(counting.tc.value, store.settings.advancedDeviations).reasoning
+  return adviseInsurance(counting.tc.value, store.settings.advancedDeviations, store.settings.rules).reasoning
 })
 
 /** Settled-round recap — non-null only after settlement is fully presented; cleared by the next deal. */

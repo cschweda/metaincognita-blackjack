@@ -4,7 +4,7 @@
 
 import type { RuleSet } from './engine/rules'
 import { BlackjackGame } from './engine/round'
-import { CountTracker, advantageEstimate } from './engine/counting'
+import { CountTracker, advantageEstimate, insuranceIndex } from './engine/counting'
 import { decideFor } from './engine/bots'
 import { actionEVs, clampToLegal, contextForHand } from './engine/basicStrategy'
 import { handTotal, isPair, legalActions } from './engine/hand'
@@ -141,7 +141,7 @@ function countedGame(rules: RuleSet, seed: number): CountedGame {
 }
 
 /** Auto-play one round at perfect book (Bea is the engine's basic-strategy player);
- *  insurance taken only at TC ≥ +3 (Illustrious 18 #1). Returns the hero's net, cents.
+ *  insurance taken only at the table's index (Illustrious 18 #1). Returns the hero's net, cents.
  *  When bankrollCents is given, doubles/splits/insurance are capped to real money —
  *  like a live player, the book play degrades to the best affordable alternative. */
 function playRound(cg: CountedGame, betCents: number, rules: RuleSet, bankrollCents?: number): number {
@@ -157,7 +157,7 @@ function playRound(cg: CountedGame, betCents: number, rules: RuleSet, bankrollCe
     const tc = tracker.trueCount(decksLeft(rules, tracker.cardsSeen))
     const wanted = Math.floor(spot.hands[0]!.bet / 2)
     const affordable = bankrollCents === undefined || wanted <= bankrollCents - committed()
-    game.insuranceDecision(0, tc >= 3 && affordable ? wanted : null)
+    game.insuranceDecision(0, tc >= insuranceIndex(rules) && affordable ? wanted : null)
     game.finishInsurance()
   }
   while (game.phase === 'playerTurns') {

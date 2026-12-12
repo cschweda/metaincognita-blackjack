@@ -14,6 +14,31 @@ export interface EngineFacts {
   dealerBustPct: number
   /** Costs of standing/hitting hard 16 vs a ten, whole percent of stake. */
   sixteenVsTen: { standLoss: number, hitLoss: number }
+  /** Hi-Lo insurance index for the active deck count, as printed: "+3", "+1.4". */
+  insuranceIndex: string
+  /** House edge of the active rules as money math reads it (0 where the model cannot resolve
+   *  the sign) — a fraction, e.g. 0.004. */
+  houseEdge: number
+}
+
+/** What one true-count point is worth, in the same model the count panel and the Bet Lab use. */
+const EDGE_PER_TC = 0.005
+
+/**
+ * The three counting steps. The third used to say "each true-count point above +1 is worth half
+ * a percent" on every table — true only where the house edge happens to be 0.5%. Break-even is
+ * wherever the active rules put it: about +0.8 on a good shoe game, past +3 at 6:5.
+ */
+export function countingSteps(f: EngineFacts): string {
+  const pct = (v: number): string => (Math.abs(v) * 100).toFixed(1)
+  const start = f.houseEdge > 0
+    ? `this table starts you about ${pct(f.houseEdge)}% behind, so you draw level near TC +${(f.houseEdge / EDGE_PER_TC).toFixed(1)}`
+    : 'this table starts about even, so every point above zero is yours'
+  const atThree = 3 * EDGE_PER_TC - f.houseEdge
+  const example = atThree > 0 ? `≈${pct(atThree)}% player edge` : `still ≈${pct(atThree)}% behind`
+  return '1) Add the tag of every card you see. 2) Divide by decks remaining (estimate the discard tray '
+    + 'to the nearest half deck) — that\'s the true count. 3) Each true-count point is worth roughly half '
+    + `a percent to you, and ${start}. Example: RC +9 with 3 decks left → TC +3 → ${example}.`
 }
 
 /** Accurate, source-honest history — the README essay, condensed to era cards
@@ -120,7 +145,7 @@ export function myths(f: EngineFacts) {
     {
       title: 'Insurance protects good hands',
       claim: '"Always insure a 20 — protect your hand!"',
-      truth: 'Insurance is a separate bet on the hole card being a ten. With a 20 you hold two of the tens yourself — the insurance bet is even worse. Take it only at TC ≥ +3.'
+      truth: `Insurance is a separate bet on the hole card being a ten. With a 20 you hold two of the tens yourself — the insurance bet is even worse. Take it only at TC ≥ ${f.insuranceIndex}.`
     },
     {
       title: 'Due to win',

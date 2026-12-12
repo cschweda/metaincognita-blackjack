@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { isEnteredNumber } from '~/utils/format'
 import type { Card } from '~/utils/engine/cards'
-import { buildDeck, displayCard, shuffle } from '~/utils/engine/cards'
+import { buildDeck, displayCard, shuffle, spokenCard } from '~/utils/engine/cards'
 import { hiLoValue } from '~/utils/engine/counting'
 
 const props = withDefaults(defineProps<{
@@ -45,6 +45,11 @@ const tier = computed(() => {
 })
 
 const { srText, focusEl, announce, clear } = useDrillFeedback()
+
+/** The cards on show, spoken. The advance button's label ("Reveal the next card") REPLACES its
+ *  contents for assistive tech, so the cards inside it were never read: the drill could not be
+ *  done without sight. Only revealed cards are named — never the one set aside. */
+const spokenCards = computed(() => current.value.map(spokenCard).join(', '))
 
 const verdictText = computed(() => {
   if (phase.value !== 'verdict') return ''
@@ -118,7 +123,10 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="space-y-3">
+  <div
+    class="space-y-3"
+    data-drill
+  >
     <p
       class="sr-only"
       role="status"
@@ -147,6 +155,7 @@ onBeforeUnmount(() => {
           size="xs"
           :variant="mode.id === m.id ? 'solid' : 'outline'"
           color="neutral"
+          :aria-pressed="mode.id === m.id"
           :data-testid="`countdown-mode-${m.id}`"
           @click="mode = m"
         >
@@ -156,6 +165,7 @@ onBeforeUnmount(() => {
       <UButton
         color="primary"
         data-testid="countdown-start"
+        data-drill-focus
         @click="start"
       >
         Start the clock
@@ -176,6 +186,14 @@ onBeforeUnmount(() => {
           size="sm"
         />
       </div>
+      <p
+        class="sr-only"
+        aria-live="polite"
+        aria-atomic="true"
+        data-testid="countdown-cards-sr"
+      >
+        {{ spokenCards }}
+      </p>
       <button
         type="button"
         class="flex min-h-32 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-neutral-800 bg-neutral-900/40 py-3"

@@ -49,7 +49,10 @@ function next(): void {
 </script>
 
 <template>
-  <div class="space-y-3">
+  <div
+    class="space-y-3"
+    data-drill
+  >
     <p
       class="sr-only"
       role="status"
@@ -101,6 +104,7 @@ function next(): void {
         size="sm"
         placeholder="True count?"
         data-testid="tc-answer"
+        data-drill-focus
         @keydown.enter="submit"
       />
       <UButton

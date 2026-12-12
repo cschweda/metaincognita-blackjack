@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { liveDeviations } from '~/utils/advisor'
+import { formatIndex, liveDeviations } from '~/utils/advisor'
+import { insuranceIndex } from '~/utils/engine/counting'
 import {
   TWENTY_ONE_PLUS_THREE_PAYS, LUCKY_LADIES_PAYS, MATCH_THE_DEALER_PAYS, BUSTER_PAYS
 } from '~/utils/engine/sideBets'
 import { PRESETS } from '~/utils/engine/rules'
-import { BUCKETS, PROB, actionEVs, distFor, evalContext, houseEdge } from '~/utils/engine/basicStrategy'
+import { BUCKETS, PROB, actionEVs, distFor, evalContext, houseEdge, modelledEdge } from '~/utils/engine/basicStrategy'
 import type { EngineFacts } from '~/utils/learnContent'
 import {
-  HILO_ROWS, PROCEDURE, VARIATIONS, glossary, historyEras, myths, tidbits, viability
+  HILO_ROWS, PROCEDURE, VARIATIONS, countingSteps, glossary, historyEras, myths, tidbits, viability
 } from '~/utils/learnContent'
 
 const store = useBlackjackStore()
@@ -35,6 +36,8 @@ const sixteenVsTen = computed(() => {
   return { standLoss: Math.round(-evs.stand * 1000) / 10, hitLoss: Math.round(-evs.hit * 1000) / 10 }
 })
 
+const insuranceIndexText = computed(() => formatIndex(insuranceIndex(activeRules.value)))
+
 const tabs = [
   { label: 'Strategy chart', value: 'chart' },
   { label: 'Rules lab', value: 'rules' },
@@ -53,7 +56,9 @@ const facts = computed<EngineFacts>(() => ({
   h17DeltaPct: h17DeltaPct.value,
   dasDeltaPct: dasDeltaPct.value,
   dealerBustPct: dealerBustPct.value,
-  sixteenVsTen: sixteenVsTen.value
+  sixteenVsTen: sixteenVsTen.value,
+  insuranceIndex: insuranceIndexText.value,
+  houseEdge: modelledEdge(activeRules.value)
 }))
 
 // the prose lives in ~/utils/learnContent — this page is structure, not copy
@@ -62,6 +67,7 @@ const VIABILITY = computed(() => viability(facts.value))
 const TIDBITS = computed(() => tidbits(facts.value))
 const MYTHS = computed(() => myths(facts.value))
 const GLOSSARY = computed(() => glossary(facts.value))
+const COUNTING_STEPS = computed(() => countingSteps(facts.value))
 
 /** Real deviations under the active rules, with the index the advisor grades against. */
 const DEVIATIONS = computed(() => liveDeviations(activeRules.value))
@@ -119,16 +125,18 @@ const MTD = MATCH_THE_DEALER_PAYS
         </tbody>
       </table>
       <p class="text-xs text-neutral-400">
-        1) Add the tag of every card you see. 2) Divide by decks remaining (estimate the discard tray
-        to the nearest half deck) — that's the true count. 3) Each true-count point above +1 is worth
-        roughly half a percent to you. Example: RC +9 with 3 decks left → TC +3 → ≈1% player edge.
+        {{ COUNTING_STEPS }}
       </p>
       <h2 class="pt-2 font-semibold text-[var(--accent-cream)]">
         Deviations (advanced)
       </h2>
       <p class="text-xs text-neutral-400">
-        The Illustrious 18 + Fab 4 — the only departures from basic strategy worth memorizing first. Insurance at TC ≥ +3 is the single most valuable line.
-        Shown for {{ activeRules.name }}: indices shift where late surrender is offered, and plays these rules do not allow (or already make by the book) are left out.
+        The Illustrious 18 + Fab 4 — the only departures from basic strategy worth memorizing first. Insurance at TC ≥ {{ insuranceIndexText }} is the single most valuable line.
+        Shown for {{ activeRules.name }}: indices shift where late surrender is offered and where the dealer hits soft 17, and plays these rules do not allow (or already make by the book) are left out.
+        <span
+          v-if="activeRules.decks <= 2"
+          data-testid="low-deck-index-note"
+        >At {{ activeRules.decks === 1 ? 'one deck' : 'two decks' }} only the insurance index is deck-specific; the other lines are the shoe-game indices, which sit within a point or so of the hand-held values.</span>
       </p>
       <table
         class="w-full text-xs"

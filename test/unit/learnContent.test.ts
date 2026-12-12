@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { EngineFacts } from '../../app/utils/learnContent'
-import { myths, glossary } from '../../app/utils/learnContent'
+import { countingSteps, myths, glossary } from '../../app/utils/learnContent'
 
 /** Distinctive values so an assertion hit proves interpolation, not coincidence. */
 const FACTS: EngineFacts = {
@@ -8,7 +8,9 @@ const FACTS: EngineFacts = {
   h17DeltaPct: '0.22',
   dasDeltaPct: '0.14',
   dealerBustPct: 28,
-  sixteenVsTen: { standLoss: 54, hitLoss: 51 }
+  sixteenVsTen: { standLoss: 54, hitLoss: 51 },
+  insuranceIndex: '+2.4',
+  houseEdge: 0.004
 }
 
 describe('myths', () => {
@@ -27,6 +29,11 @@ describe('myths', () => {
     expect(neverBust.truth).toContain('54')
     expect(neverBust.truth).toContain('51')
   })
+
+  it('quotes the insurance index for the active deck count', () => {
+    const insurance = myths(FACTS).find(m => m.title.includes('Insurance'))!
+    expect(insurance.truth).toContain('TC ≥ +2.4')
+  })
 })
 
 describe('glossary', () => {
@@ -43,5 +50,28 @@ describe('glossary', () => {
     const entries = glossary(FACTS)
     expect(entries.find(([term]) => term === 'DAS')![1]).toContain('0.14')
     expect(entries.find(([term]) => term!.startsWith('H17'))![1]).toContain('0.22')
+  })
+})
+
+describe('countingSteps — what a true-count point is worth at THIS table', () => {
+  it('puts break-even where the table\'s own edge puts it, not at a flat +1', () => {
+    // 0.4% against → 0.8 of a count to get level; TC +3 → 1.5% − 0.4% = 1.1% ahead
+    const text = countingSteps(FACTS)
+    expect(text).toContain('about 0.4% behind')
+    expect(text).toContain('near TC +0.8')
+    expect(text).toContain('TC +3 → ≈1.1% player edge')
+    expect(text).not.toContain('above +1')
+  })
+
+  it('says so when +3 is still not enough (a 6:5 game)', () => {
+    const text = countingSteps({ ...FACTS, houseEdge: 0.0158 })
+    expect(text).toContain('near TC +3.2')
+    expect(text).toContain('TC +3 → still ≈0.1% behind')
+  })
+
+  it('reads an even game as even', () => {
+    const text = countingSteps({ ...FACTS, houseEdge: 0 })
+    expect(text).toContain('about even')
+    expect(text).toContain('TC +3 → ≈1.5% player edge')
   })
 })

@@ -5,6 +5,7 @@ import { isRuleSet } from '../utils/engine/rules'
 import type { PersonaId } from '../utils/engine/bots'
 import { PERSONAS } from '../utils/engine/bots'
 import type { GameSnapshot } from '../utils/engine/serializeTypes'
+import type { SideBetKind } from '../utils/engine/round'
 import type { Action } from '../utils/engine/hand'
 import type { BetRamp } from '../utils/betRamp'
 import { isBetRamp } from '../utils/betRamp'
@@ -119,6 +120,35 @@ export interface RoundTrail {
   insurance: InsuranceRecord | null
 }
 
+/**
+ * The one thing the player did since the table was last saved. The engine plays an input out at
+ * once and the felt catches up afterwards; the snapshot is only written when it has. A reload in
+ * between went back to the snapshot with the input lost — the opening deal handed back with the
+ * cards seen, a decision asked (and graded) twice. Saved with the snapshot it applies to and
+ * replayed on restore; any later snapshot supersedes it.
+ */
+export type HeroInput
+  = | { kind: 'begin', heroBet: number, sideStakes: Partial<Record<SideBetKind, number>> }
+    | { kind: 'act', action: Action }
+    | { kind: 'insurance', decision: number | 'even-money' | null }
+
+const ACTIONS: readonly string[] = ['hit', 'stand', 'double', 'split', 'surrender']
+const isStake = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) >= 0
+
+function heroInputFrom(v: unknown): HeroInput | null {
+  if (!isObject(v)) return null
+  if (v.kind === 'begin' && isStake(v.heroBet) && isObject(v.sideStakes) && Object.values(v.sideStakes).every(isStake)) {
+    return { kind: 'begin', heroBet: v.heroBet, sideStakes: v.sideStakes as Partial<Record<SideBetKind, number>> }
+  }
+  if (v.kind === 'act' && typeof v.action === 'string' && ACTIONS.includes(v.action)) {
+    return { kind: 'act', action: v.action as Action }
+  }
+  if (v.kind === 'insurance' && (v.decision === null || v.decision === 'even-money' || isStake(v.decision))) {
+    return { kind: 'insurance', decision: v.decision }
+  }
+  return null
+}
+
 function freshStats(): SessionStats {
   return {
     roundsPlayed: 0, handsWon: 0, handsLost: 0, handsPushed: 0, blackjacks: 0,
@@ -227,6 +257,7 @@ export const useBlackjackStore = defineStore('blackjack', () => {
   const botStates = ref<Partial<Record<PersonaId, { bet: number, last: 'win' | 'lose' | 'push' | null }>>>({})
   const roundSnapshot = ref<GameSnapshot | null>(null)
   const roundTrail = ref<RoundTrail | null>(null)
+  const pendingInput = ref<HeroInput | null>(null)
   const sessionActive = ref(false)
   const storageAvailable = ref(true)
   /** Another tab wrote this session's key — last write wins, warn before acting here. */
@@ -238,6 +269,11 @@ export const useBlackjackStore = defineStore('blackjack', () => {
     if (crossTabListener) window.removeEventListener('storage', crossTabListener)
     crossTabListener = (e: StorageEvent) => {
       if (e.key === STORAGE_KEY && sessionActive.value) crossTabConflict.value = true
+      // Lifetime stats are written whole on every change, so a tab holding a stale copy erased
+      // whatever another tab had just recorded — a drill best, a graded hand, the saved ramp.
+      // Adopt the other tab's write (key null = all storage cleared) and the next one from
+      // here carries it. Every change is persisted as it happens, so nothing local is lost.
+      if (e.key === TRAINING_KEY || e.key === null) training.value = loadTraining()
     }
     window.addEventListener('storage', crossTabListener)
   }
@@ -396,6 +432,8 @@ export const useBlackjackStore = defineStore('blackjack', () => {
     history.value = []
     botStates.value = Object.fromEntries(s.botIds.map(id => [id, { bet: s.rules.minBet, last: null }]))
     roundSnapshot.value = null
+    roundTrail.value = null
+    pendingInput.value = null
     sessionActive.value = true
     persist()
   }
@@ -426,6 +464,13 @@ export const useBlackjackStore = defineStore('blackjack', () => {
 
   function saveSnapshot(snap: GameSnapshot | null): void {
     roundSnapshot.value = snap
+    pendingInput.value = null // the table has caught up with everything the player did
+    persist()
+  }
+
+  /** Journal the player's input against the snapshot already saved (see HeroInput). */
+  function savePendingInput(input: HeroInput | null): void {
+    pendingInput.value = input
     persist()
   }
 
@@ -443,6 +488,7 @@ export const useBlackjackStore = defineStore('blackjack', () => {
         botStates: botStates.value,
         roundSnapshot: roundSnapshot.value,
         roundTrail: roundTrail.value,
+        pendingInput: pendingInput.value,
         sessionActive: sessionActive.value,
         countState: countState.value,
         meta: { updatedAt: Date.now() }
@@ -504,6 +550,8 @@ export const useBlackjackStore = defineStore('blackjack', () => {
       roundTrail.value = isObject(trail) && Array.isArray(trail.visible) && Array.isArray(trail.decisions)
         ? trail as unknown as RoundTrail
         : null
+      // only meaningful against a snapshot; the loop drops it if the table refuses the replay
+      pendingInput.value = roundSnapshot.value ? heroInputFrom(data.pendingInput) : null
       const count = data.countState
       countState.value = isObject(count) && isFiniteNumber(count.running) && isCount(count.cardsSeen)
         ? { running: count.running, cardsSeen: count.cardsSeen }
@@ -530,6 +578,7 @@ export const useBlackjackStore = defineStore('blackjack', () => {
     botStates.value = {}
     roundSnapshot.value = null
     roundTrail.value = null
+    pendingInput.value = null
     sessionActive.value = false
     crossTabConflict.value = false
     countState.value = null
@@ -541,7 +590,7 @@ export const useBlackjackStore = defineStore('blackjack', () => {
 
   return {
     settings, bankroll, session, history, botStates, roundSnapshot, roundTrail,
-    sessionActive, storageAvailable, crossTabConflict, busted,
+    sessionActive, storageAvailable, crossTabConflict, busted, pendingInput, savePendingInput,
     training, countState,
     initSession, applyNet, recordRound, saveSnapshot, persist, restore, clearAll,
     setCountState, setRoundTrail, advanceBotState,

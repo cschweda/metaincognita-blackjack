@@ -1,11 +1,13 @@
 import { expect, test } from '@nuxt/test-utils/playwright'
 import { newSession } from './helpers'
 
-/** Has a round been dealt? The session payload carries a round snapshot from the first hero
- *  decision or settlement onward; a session that has only been set up stores null. */
+/** Has a round been dealt? A session that has only been set up stores the untouched shoe (phase
+ *  "betting") and no pending input; the deal is journalled the moment it happens. */
 async function dealt(page: import('@playwright/test').Page): Promise<boolean> {
-  return page.evaluate(() =>
-    JSON.parse(localStorage.getItem('blackjack-session-v1') ?? '{}').roundSnapshot != null)
+  return page.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('blackjack-session-v1') ?? '{}')
+    return s.pendingInput != null || (s.roundSnapshot != null && s.roundSnapshot.phase !== 'betting')
+  })
 }
 
 test('Space deals after clicking chips with the mouse', async ({ page, goto }) => {

@@ -68,7 +68,10 @@ nextPair()
 </script>
 
 <template>
-  <div class="space-y-3">
+  <div
+    class="space-y-3"
+    data-drill
+  >
     <p
       class="sr-only"
       role="status"
@@ -108,6 +111,7 @@ nextPair()
         size="sm"
         class="min-w-12 justify-center font-mono"
         :data-testid="`pair-btn-${v}`"
+        data-drill-focus
         @click="answer(v)"
       >
         {{ v > 0 ? `+${v}` : v }}

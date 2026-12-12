@@ -1,5 +1,6 @@
 import type { Card, Bucket } from './cards'
 import { bucketOf } from './cards'
+import type { RuleSet } from './rules'
 
 /** Hi-Lo tags (spec §4.8). */
 export function hiLoValue(card: Card): -1 | 0 | 1 {
@@ -94,6 +95,59 @@ export const FAB_4: Deviation[] = [
   { id: 'fab-15vA', description: 'Surrender 15 vs A', minTrueCount: 1, total: 15, soft: false, pair: null, up: 11, play: 'surrender' },
   { id: 'fab-15vT-keep', description: 'Hit 15 vs T in a negative shoe (book surrenders)', maxTrueCount: 0, total: 15, soft: false, pair: null, up: 10, play: 'hit' }
 ]
+
+/**
+ * Hi-Lo insurance index by deck count. Fewer decks means each seen card moves the ten density
+ * further, so the break-even count comes sooner: +1.4 at one deck, +2.4 at two, +3 in a shoe.
+ */
+export function insuranceIndex(rules: Pick<RuleSet, 'decks'>): number {
+  return rules.decks === 1 ? 1.4 : rules.decks === 2 ? 2.4 : 3
+}
+
+/**
+ * The deviation table for a rule set. ILLUSTRIOUS_18 and FAB_4 above are the published
+ * multi-deck, dealer-stands-on-soft-17 set, and they used to be applied to every table as they
+ * stood — including the single-deck H17 preset. Two things depend on the rules:
+ *
+ * - the insurance index follows the deck count (`insuranceIndex`);
+ * - four indices move when the dealer hits soft 17: 10 v A doubles at +3 rather than +4,
+ *   12 v 6 stands down to −3 rather than −1, and 11 v A and 15 v A drop to −1 — below the
+ *   zero point, so the H17 BOOK already doubles and surrenders them and the count's
+ *   contribution is the reverse call: hit in a negative shoe.
+ *
+ * The remaining indices are the shoe-game values at every deck count; one- and two-deck
+ * indices for those plays differ by a point or so and are not modelled (Learn says so).
+ */
+export function deviationsFor(
+  rules: Pick<RuleSet, 'decks' | 'dealerHitsSoft17' | 'surrender'>
+): Deviation[] {
+  const out: Deviation[] = []
+  const pool = rules.surrender === 'late' ? [...ILLUSTRIOUS_18, ...FAB_4] : ILLUSTRIOUS_18
+  for (const dev of pool) {
+    if (dev.id === 'insurance') {
+      out.push({ ...dev, minTrueCount: insuranceIndex(rules) })
+    } else if (!rules.dealerHitsSoft17) {
+      out.push(dev)
+    } else if (dev.id === '10vA-double') {
+      out.push({ ...dev, minTrueCount: 3 })
+    } else if (dev.id === '12v6-hit') {
+      out.push({ ...dev, maxTrueCount: -3 })
+    } else if (dev.id === '11vA-double') {
+      out.push({
+        id: '11vA-hit', description: 'Hit 11 vs A in a negative shoe (book doubles)',
+        maxTrueCount: -1, total: 11, soft: false, pair: null, up: 11, play: 'hit'
+      })
+    } else if (dev.id === 'fab-15vA') {
+      out.push({
+        id: 'fab-15vA-keep', description: 'Hit 15 vs A in a negative shoe (book surrenders)',
+        maxTrueCount: -1, total: 15, soft: false, pair: null, up: 11, play: 'hit'
+      })
+    } else {
+      out.push(dev)
+    }
+  }
+  return out
+}
 
 /** The threshold that actually governs a deviation under the table's surrender rules. */
 export function deviationThreshold(
