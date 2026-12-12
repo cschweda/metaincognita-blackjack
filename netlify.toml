@@ -7,6 +7,14 @@
 [build.environment]
   NODE_VERSION = "24"
 
+# A build asset that is not there must be a 404, not the app shell. Without this the catch-all
+# below answers a stale tab's request for last release's chunk with index.html and a 200 — which
+# the /_nuxt/* header then marks cacheable for a year, as JavaScript.
+[[redirects]]
+  from = "/_nuxt/*"
+  to = "/404.html"
+  status = 404
+
 [[redirects]]
   from = "/*"
   to = "/index.html"

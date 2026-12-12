@@ -697,6 +697,11 @@ export function useGameLoop() {
         game.finishInsurance()
         void pump()
       }
+      // the replay's own lines ("Bets down", the result) are on the strip now; say last what
+      // happened to the page, since the table is not where the player left it
+      pushAnnouncement(game.phase === 'complete'
+        ? 'Table restored — the round finished, place your bet'
+        : 'Table restored — your move')
     } catch {
       store.savePendingInput(null)
       attach(BlackjackGame.restore(store.roundSnapshot!))

@@ -12,6 +12,8 @@ test('doubling down doubles the stake and resolves the round', async ({ page, go
   await page.getByTestId('act-double').click()
   // the doubled stake shows on the felt and the round settles back to betting
   await expect(page.locator('[data-testid="seat-3"]').getByLabel('Bet $50')).toBeVisible({ timeout: 10_000 })
+  // two cards plus exactly one for the double, all still on the felt
+  await expect(page.locator('[data-testid="seat-3"]').getByRole('img', { name: / of / })).toHaveCount(3)
   await expect(page.getByTestId('deal')).toBeVisible()
 })
 

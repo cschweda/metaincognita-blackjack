@@ -143,6 +143,8 @@ describe('a reload while the table is presenting', () => {
     const seat = after.spotsView.value.find(v => v.spotId === HERO)!
     expect(seat.hands[0]!.bet).toBe(5000)
     expect(seat.hands[0]!.cards.length).toBeGreaterThanOrEqual(2)
+    // the last thing said is what happened to the page, not a line from the replayed deal
+    expect(after.announcements.value.at(-1)?.text).toMatch(/^Table restored/)
     // and what was saved is the round in progress, not the one before it
     expect(useBlackjackStore().roundSnapshot?.phase).not.toBe('complete')
   })
