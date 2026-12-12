@@ -5,10 +5,10 @@ import {
   TWENTY_ONE_PLUS_THREE_PAYS, LUCKY_LADIES_PAYS, MATCH_THE_DEALER_PAYS, BUSTER_PAYS
 } from '~/utils/engine/sideBets'
 import { PRESETS } from '~/utils/engine/rules'
-import { BUCKETS, PROB, actionEVs, distFor, evalContext, houseEdge } from '~/utils/engine/basicStrategy'
+import { BUCKETS, PROB, actionEVs, distFor, evalContext, houseEdge, modelledEdge } from '~/utils/engine/basicStrategy'
 import type { EngineFacts } from '~/utils/learnContent'
 import {
-  HILO_ROWS, PROCEDURE, VARIATIONS, glossary, historyEras, myths, tidbits, viability
+  HILO_ROWS, PROCEDURE, VARIATIONS, countingSteps, glossary, historyEras, myths, tidbits, viability
 } from '~/utils/learnContent'
 
 const store = useBlackjackStore()
@@ -57,7 +57,8 @@ const facts = computed<EngineFacts>(() => ({
   dasDeltaPct: dasDeltaPct.value,
   dealerBustPct: dealerBustPct.value,
   sixteenVsTen: sixteenVsTen.value,
-  insuranceIndex: insuranceIndexText.value
+  insuranceIndex: insuranceIndexText.value,
+  houseEdge: modelledEdge(activeRules.value)
 }))
 
 // the prose lives in ~/utils/learnContent — this page is structure, not copy
@@ -66,6 +67,7 @@ const VIABILITY = computed(() => viability(facts.value))
 const TIDBITS = computed(() => tidbits(facts.value))
 const MYTHS = computed(() => myths(facts.value))
 const GLOSSARY = computed(() => glossary(facts.value))
+const COUNTING_STEPS = computed(() => countingSteps(facts.value))
 
 /** Real deviations under the active rules, with the index the advisor grades against. */
 const DEVIATIONS = computed(() => liveDeviations(activeRules.value))
@@ -123,9 +125,7 @@ const MTD = MATCH_THE_DEALER_PAYS
         </tbody>
       </table>
       <p class="text-xs text-neutral-400">
-        1) Add the tag of every card you see. 2) Divide by decks remaining (estimate the discard tray
-        to the nearest half deck) — that's the true count. 3) Each true-count point above +1 is worth
-        roughly half a percent to you. Example: RC +9 with 3 decks left → TC +3 → ≈1% player edge.
+        {{ COUNTING_STEPS }}
       </p>
       <h2 class="pt-2 font-semibold text-[var(--accent-cream)]">
         Deviations (advanced)
