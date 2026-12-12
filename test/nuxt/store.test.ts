@@ -300,4 +300,52 @@ describe('useBlackjackStore — persistence hardening', () => {
     window.dispatchEvent(new StorageEvent('storage', { key: STORAGE_KEY }))
     expect(store.crossTabConflict).toBe(true)
   })
+
+  // Lifetime stats live under their own key and every tab holds its own copy, written whole on
+  // each change. A drill best set in one tab was erased by the next hand graded in another.
+  describe('training stats written by another tab', () => {
+    /** What a second tab would leave in storage, then the event the browser sends this one. */
+    function otherTabWrites(change: (t: Record<string, unknown>) => void): void {
+      const stored = JSON.parse(localStorage.getItem(TRAINING_KEY)!) as Record<string, unknown>
+      change(stored)
+      localStorage.setItem(TRAINING_KEY, JSON.stringify(stored))
+      window.dispatchEvent(new StorageEvent('storage', { key: TRAINING_KEY }))
+    }
+
+    it('are adopted, so this tab\'s next write keeps them', () => {
+      const store = started()
+      store.recordDrillBest('strategy-flash', 4)
+      otherTabWrites((t) => {
+        (t.drillBests as Record<string, number>)['count-singles'] = 9
+      })
+      expect(store.training.drillBests['count-singles']).toBe(9)
+
+      store.recordDrillBest('strategy-flash', 6)
+      const stored = JSON.parse(localStorage.getItem(TRAINING_KEY)!) as { drillBests: Record<string, number> }
+      expect(stored.drillBests).toEqual({ 'strategy-flash': 6, 'count-singles': 9 })
+    })
+
+    it('do not raise the session conflict banner — nothing is at risk', () => {
+      const store = started()
+      store.recordDrillBest('strategy-flash', 4)
+      otherTabWrites(() => {})
+      expect(store.crossTabConflict).toBe(false)
+    })
+
+    it('follow a wipe of all storage in the other tab', () => {
+      const store = started()
+      store.recordDrillBest('strategy-flash', 4)
+      localStorage.clear()
+      window.dispatchEvent(new StorageEvent('storage', { key: null }))
+      expect(store.training.drillBests).toEqual({})
+    })
+
+    it('ignore writes to unrelated keys', () => {
+      const store = started()
+      store.recordDrillBest('strategy-flash', 4)
+      localStorage.removeItem(TRAINING_KEY)
+      window.dispatchEvent(new StorageEvent('storage', { key: 'something-else' }))
+      expect(store.training.drillBests['strategy-flash']).toBe(4)
+    })
+  })
 })

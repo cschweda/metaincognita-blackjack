@@ -238,6 +238,11 @@ export const useBlackjackStore = defineStore('blackjack', () => {
     if (crossTabListener) window.removeEventListener('storage', crossTabListener)
     crossTabListener = (e: StorageEvent) => {
       if (e.key === STORAGE_KEY && sessionActive.value) crossTabConflict.value = true
+      // Lifetime stats are written whole on every change, so a tab holding a stale copy erased
+      // whatever another tab had just recorded — a drill best, a graded hand, the saved ramp.
+      // Adopt the other tab's write (key null = all storage cleared) and the next one from
+      // here carries it. Every change is persisted as it happens, so nothing local is lost.
+      if (e.key === TRAINING_KEY || e.key === null) training.value = loadTraining()
     }
     window.addEventListener('storage', crossTabListener)
   }
