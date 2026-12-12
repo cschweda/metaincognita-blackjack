@@ -360,7 +360,7 @@ onBeforeUnmount(() => {
 
     <!-- busted -->
     <UModal
-      :open="store.busted"
+      :open="loop.bustedOut.value"
       :dismissible="false"
       title="Bankroll busted"
     >

@@ -1,4 +1,4 @@
-import { computed, ref } from 'vue'
+import { computed, ref, toRaw } from 'vue'
 import { BlackjackGame } from '../utils/engine/round'
 import type { Action } from '../utils/engine/hand'
 import type { GameEvent, Phase, SpotBet, SpotState, SideBetKind } from '../utils/engine/round'
@@ -150,21 +150,40 @@ function syncAmountsFromEngine(): void {
 
 /** A split restructures a spot's hands with NO event of its own (the engine splices, then
  *  deals). When the view's hand count diverges from the engine's, mirror the engine's hand
- *  structure but only show cards the presentation has already revealed — queued card-dealt
- *  events fill in the rest at their own pace. Engine outcomes here are either null or
- *  already presented (settlement events precede this one in the queue), so no leak. */
+ *  structure but only show what the presentation has already revealed — queued card-dealt and
+ *  hand-settled events fill in the rest at their own pace.
+ *
+ *  Two things this must NOT take from the engine, because the engine is ahead of the felt:
+ *
+ *  - Card identity is compared RAW. `view.hands` is reactive, so reading its cards yields Vue
+ *    proxies, and a Set of proxies never contains the engine's plain card objects — every card
+ *    already on the felt was filtered out and each split hand lost its original card for the rest
+ *    of the round.
+ *  - Outcomes come from what was already PRESENTED, never from the engine. Splitting aces deals
+ *    both hands, plays the dealer and settles inside the one act() call, so copying the engine's
+ *    outcome here put WIN/LOSE on the felt before the second ace had its card and before the hole
+ *    was turned. A hand is matched to its presented self by its first card, which a split never
+ *    moves off the hand that keeps it. */
 function reconcileSpotStructure(view: SpotView, engineSpot: SpotState, incoming: Card): void {
   if (view.hands.length === engineSpot.hands.length) return
-  const seen = new Set(view.hands.flatMap(h => h.cards))
-  seen.add(incoming)
-  view.hands = engineSpot.hands.map(h => ({
-    cards: h.cards.filter(c => seen.has(c)),
-    bet: h.bet,
-    doubled: h.doubled,
-    fromSplit: h.fromSplit,
-    outcome: h.outcome,
-    net: h.netResult
-  }))
+  const seen = new Set<Card>([incoming])
+  const presented = new Map<Card, HandView>()
+  for (const hv of view.hands) {
+    const cards = hv.cards.map(c => toRaw(c))
+    for (const c of cards) seen.add(c)
+    if (cards[0]) presented.set(cards[0], hv)
+  }
+  view.hands = engineSpot.hands.map((h) => {
+    const before = h.cards[0] ? presented.get(h.cards[0]) : undefined
+    return {
+      cards: h.cards.filter(c => seen.has(c)),
+      bet: h.bet,
+      doubled: h.doubled,
+      fromSplit: h.fromSplit,
+      outcome: before?.outcome ?? null,
+      net: before?.net ?? 0
+    }
+  })
 }
 
 function applyEvent(e: GameEvent): void {
@@ -555,6 +574,16 @@ export function useGameLoop() {
     void phase.value
     return !!game && (game.phase === 'complete' || game.phase === 'betting') && game.shoe.needsShuffle()
   })
+  /**
+   * The bankroll is below the table minimum AND the round is over. `store.busted` alone is true
+   * the instant a losing hand is presented — while a Buster or insurance wager that can still pay
+   * is riding, and before the dealer has finished. The table's notice cannot be dismissed and its
+   * only button ends the session, so it must wait for the final number.
+   */
+  const bustedOut = computed(() => {
+    void gameGen.value
+    return store.busted && (phase.value === 'betting' || (phase.value === 'complete' && queueIdle.value))
+  })
   const heroTurn = computed(() => {
     void gameGen.value
     // the engine is non-reactive, so invalidation must come from presentation state.
@@ -777,7 +806,7 @@ export function useGameLoop() {
 
   return {
     phase, dealerRow, spotsView, announcements, liveText, outcomeLive, queueIdle, trayFill,
-    canAct, legalActions, heroSpotId, inPlay, hasGame, heroTurn, lastDecision, shuffleDue,
+    canAct, legalActions, heroSpotId, inPlay, hasGame, heroTurn, lastDecision, shuffleDue, bustedOut,
     startSession, restoreSession, beginRound, act, heroInsurance, endSession, setExposeMuckedHole
   }
 }
