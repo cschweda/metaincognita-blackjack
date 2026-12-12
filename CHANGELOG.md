@@ -5,8 +5,27 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
 
 ## [Unreleased]
 
+### Changed
+
+- **Node 24** in `.nvmrc` (CI reads it) and Netlify's `NODE_VERSION`.
+- **Dependencies:** nuxt 4.7.1, @nuxt/ui 4.13.2, happy-dom 21, plus in-range dev tooling.
+  `pnpm audit` is clean (was 39 advisories). `pnpm.overrides` pins `tar`, `glob`, `minimatch`
+  and every `@tiptap/*` package to one version — pnpm resolved tiptap half at 3.26 and half at
+  3.3x, which also failed the dev server's dependency optimizer with a missing export.
+
 ### Fixed
 
+- **Split hands on the felt, 2026-12-12.** After a split the seat dropped each hand's original
+  card for the rest of the round — split 8,8 and the table showed a lone 7 with no total. The
+  engine, the bankroll and the history record were always right; the view compared Vue proxies
+  against the engine's plain card objects, so every card already shown was filtered out.
+  - Split aces no longer show WIN/LOSE before the second ace has its card and the hole is turned
+    (heads-up, or whenever the hero acts last): outcomes now reach the felt only through their
+    own settlement events.
+  - The "Bankroll busted" notice waits for the round to finish. It opened the moment a losing
+    hand was shown, with a Buster wager that could still pay riding and "Back to setup" as its
+    only button.
+  - The split browser specs assert the cards on the felt; they had only counted chip stacks.
 - **Full-app audit, 2026-11-12** — engine, advisor, persistence, table, drills, Bet Lab, CI.
   - **Advisor reporting.** Decisions are graded against the count-aware play, but the feedback
     panel, round recap, history row and live announcement printed the pure-book play — a player who
