@@ -147,7 +147,9 @@ export function decideFor(id: PersonaId, hand: PlayHand, handCount: number, deal
     case 'ivan':
       return bookAction(hand, handCount, dealerUp, rules)
     case 'nancy':
-      return clamp(total >= 12 ? 'stand' : 'hit')
+      // "Will not hit anything that can break" — and a soft hand cannot. She stood on soft 13,
+      // refusing a free card, which is not caution but a different (and sillier) superstition.
+      return clamp((soft ? total >= 18 : total >= 12) ? 'stand' : 'hit')
     case 'mike':
       return clamp(dealerShouldDraw(hand.cards, rules) ? 'hit' : 'stand')
     case 'lou': {

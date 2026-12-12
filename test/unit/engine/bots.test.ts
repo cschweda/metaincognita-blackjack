@@ -37,6 +37,14 @@ describe('decideFor', () => {
     expect(decideFor('nancy', newHand([c(6), c(5)], 1000), 1, up6, RULES)).toBe('hit') // 11 can't bust
   })
 
+  it('Nancy draws to a soft hand — it cannot break, which is her whole rule', () => {
+    expect(decideFor('nancy', newHand([c(14), c(2)], 1000), 1, up9, RULES)).toBe('hit') // soft 13
+    expect(decideFor('nancy', newHand([c(14), c(6)], 1000), 1, up9, RULES)).toBe('hit') // soft 17
+    expect(decideFor('nancy', newHand([c(14), c(7)], 1000), 1, up9, RULES)).toBe('stand') // soft 18: content
+    // the ace has gone hard: A,5,10 is a hard 16 and she is done
+    expect(decideFor('nancy', newHand([c(14), c(5), c(10)], 1000), 1, up9, RULES)).toBe('stand')
+  })
+
   it('Mike mimics the dealer: hits to 17 per the table rule, never doubles or splits', () => {
     expect(decideFor('mike', newHand([c(10), c(6)], 1000), 1, up6, RULES)).toBe('hit') // 16 v 6 (book stands!)
     expect(decideFor('mike', newHand([c(14), c(6)], 1000), 1, up6, RULES)).toBe('stand') // soft 17 under S17 — he copies the table rule
