@@ -6,7 +6,7 @@ import { handTotal, isPair } from './engine/hand'
 import { bookPlay, clampToLegal } from './engine/basicStrategy'
 import type { Deviation } from './engine/counting'
 import type { DecisionRecord, RoundRecord } from '../stores/useBlackjackStore'
-import { FAB_4, ILLUSTRIOUS_18, deviationFor, deviationThreshold } from './engine/counting'
+import { deviationFor, deviationThreshold, deviationsFor, insuranceIndex } from './engine/counting'
 import { formatCents, signedCents } from './format'
 
 export interface AdvisorInput {
@@ -77,7 +77,7 @@ export function adviseHand(
   let action = book
   let deviation: Deviation | null = null
   if (advanced) {
-    const pool = rules.surrender === 'late' ? [...ILLUSTRIOUS_18, ...FAB_4] : ILLUSTRIOUS_18
+    const pool = deviationsFor(rules)
     const dev = deviationFor(
       // Legality-gated ON PURPOSE, and NOT the same question the pricing pair answers.
       // deviationFor's contract (counting.ts) is explicit: "callers pass pair: null when the pair
@@ -107,9 +107,17 @@ export function adviseHand(
   }
 }
 
-export function adviseInsurance(tc: number, advanced: boolean): { take: boolean, reasoning: string } {
-  if (advanced && tc >= 3) {
-    return { take: true, reasoning: `TC ${tc.toFixed(1)} ≥ +3 — insurance is profitable here (Illustrious 18 #1).` }
+/** "+3", "+1.4" — an index as the player reads it. */
+export function formatIndex(value: number): string {
+  return `${value >= 0 ? '+' : '−'}${Math.abs(value)}`
+}
+
+export function adviseInsurance(
+  tc: number, advanced: boolean, rules: Pick<RuleSet, 'decks'>
+): { take: boolean, reasoning: string } {
+  const index = insuranceIndex(rules)
+  if (advanced && tc >= index) {
+    return { take: true, reasoning: `TC ${tc.toFixed(1)} ≥ ${formatIndex(index)} — insurance is profitable here (Illustrious 18 #1).` }
   }
   return { take: false, reasoning: 'Book play: never take insurance — 2:1 pay on worse-than-2:1 odds.' }
 }
@@ -147,7 +155,7 @@ export interface LiveDeviation {
 export function liveDeviations(rules: RuleSet): LiveDeviation[] {
   const surrenderLegal = rules.surrender === 'late'
   const out: LiveDeviation[] = []
-  for (const dev of [...ILLUSTRIOUS_18, ...FAB_4]) {
+  for (const dev of deviationsFor(rules)) {
     const threshold = deviationThreshold(dev, surrenderLegal)
     if (dev.play === 'take-insurance') {
       if (rules.insurance) out.push({ dev, threshold, book: 'decline' })

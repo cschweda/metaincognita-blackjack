@@ -131,10 +131,10 @@ describe('adviseHand — deviation scope vs surrender and pairs', () => {
 
 describe('adviseInsurance / cost / formatting', () => {
   it('declines insurance by the book, takes it at TC ≥ +3 in advanced mode', () => {
-    expect(adviseInsurance(0, false).take).toBe(false)
-    expect(adviseInsurance(5, false).take).toBe(false) // advanced off → never
-    expect(adviseInsurance(3, true).take).toBe(true)
-    expect(adviseInsurance(2.9, true).take).toBe(false)
+    expect(adviseInsurance(0, false, VEGAS).take).toBe(false)
+    expect(adviseInsurance(5, false, VEGAS).take).toBe(false) // advanced off → never
+    expect(adviseInsurance(3, true, VEGAS).take).toBe(true)
+    expect(adviseInsurance(2.9, true, VEGAS).take).toBe(false)
   })
 
   it('decisionCost prices a mistake against the book EV in cents', () => {

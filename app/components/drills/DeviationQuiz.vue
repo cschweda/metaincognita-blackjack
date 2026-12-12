@@ -44,8 +44,10 @@ function makeQuestion(): Question {
   const threshold = deviationThreshold(dev, surrenderLegal.value)
   const above = props.rng() < 0.5
   const offset = 1 + Math.floor(props.rng() * 2)
+  // whole counts either side of the index — a fractional index (insurance at one or two decks)
+  // is asked at the whole counts around it, never at "TC 2.4"
   const tc = threshold.kind === 'min'
-    ? (above ? threshold.value + offset : threshold.value - offset)
+    ? (above ? Math.floor(threshold.value) + offset : Math.ceil(threshold.value) - offset)
     : (above ? threshold.value - offset : threshold.value + offset) // max: "above" = deeper negative → active
   return { dev, tc, active: deviationActive(dev, tc, surrenderLegal.value) }
 }

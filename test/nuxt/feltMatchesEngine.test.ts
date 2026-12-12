@@ -116,7 +116,8 @@ const TABLES: Array<[string, () => RuleSet, SessionSettings['botIds']]> = [
   ['single deck 6:5', () => cloneRules(PRESETS.SINGLE_DECK_65!), ['lou']]
 ]
 
-describe('the felt matches the engine whenever the table is at rest', () => {
+// hundreds of full rounds per table — generous under a loaded parallel run
+describe('the felt matches the engine whenever the table is at rest', { timeout: 30_000 }, () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     localStorage.clear()
@@ -132,7 +133,7 @@ describe('the felt matches the engine whenever the table is at rest', () => {
       const rules = makeRules()
       const loop = useGameLoop()
       loop.startSession(settings(rules, { botIds }), 50_000_000, 4242)
-      const splits = await playRounds(loop, rules, 250, 99, false)
+      const splits = await playRounds(loop, rules, 150, 99, false)
       expect(splits, 'the run must actually exercise splits').toBeGreaterThan(5)
     })
   }

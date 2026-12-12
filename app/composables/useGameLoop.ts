@@ -770,7 +770,7 @@ export function useGameLoop() {
     // guard against clicks during the post-decision presentation and repeated decisions —
     // stats are persisted, so nothing may be recorded before the engine accepts the play
     if (!game || game.phase !== 'insurance' || !queueIdle.value) return
-    const adv = adviseInsurance(counting.tc.value, store.settings!.advancedDeviations)
+    const adv = adviseInsurance(counting.tc.value, store.settings!.advancedDeviations, store.settings!.rules)
     const record: InsuranceRecord = {
       took: decision,
       book: adv.take ? 'take' : 'decline',

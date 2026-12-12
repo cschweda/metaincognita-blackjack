@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { liveDeviations } from '~/utils/advisor'
+import { formatIndex, liveDeviations } from '~/utils/advisor'
+import { insuranceIndex } from '~/utils/engine/counting'
 import {
   TWENTY_ONE_PLUS_THREE_PAYS, LUCKY_LADIES_PAYS, MATCH_THE_DEALER_PAYS, BUSTER_PAYS
 } from '~/utils/engine/sideBets'
@@ -35,6 +36,8 @@ const sixteenVsTen = computed(() => {
   return { standLoss: Math.round(-evs.stand * 1000) / 10, hitLoss: Math.round(-evs.hit * 1000) / 10 }
 })
 
+const insuranceIndexText = computed(() => formatIndex(insuranceIndex(activeRules.value)))
+
 const tabs = [
   { label: 'Strategy chart', value: 'chart' },
   { label: 'Rules lab', value: 'rules' },
@@ -53,7 +56,8 @@ const facts = computed<EngineFacts>(() => ({
   h17DeltaPct: h17DeltaPct.value,
   dasDeltaPct: dasDeltaPct.value,
   dealerBustPct: dealerBustPct.value,
-  sixteenVsTen: sixteenVsTen.value
+  sixteenVsTen: sixteenVsTen.value,
+  insuranceIndex: insuranceIndexText.value
 }))
 
 // the prose lives in ~/utils/learnContent — this page is structure, not copy
@@ -127,8 +131,12 @@ const MTD = MATCH_THE_DEALER_PAYS
         Deviations (advanced)
       </h2>
       <p class="text-xs text-neutral-400">
-        The Illustrious 18 + Fab 4 — the only departures from basic strategy worth memorizing first. Insurance at TC ≥ +3 is the single most valuable line.
-        Shown for {{ activeRules.name }}: indices shift where late surrender is offered, and plays these rules do not allow (or already make by the book) are left out.
+        The Illustrious 18 + Fab 4 — the only departures from basic strategy worth memorizing first. Insurance at TC ≥ {{ insuranceIndexText }} is the single most valuable line.
+        Shown for {{ activeRules.name }}: indices shift where late surrender is offered and where the dealer hits soft 17, and plays these rules do not allow (or already make by the book) are left out.
+        <span
+          v-if="activeRules.decks <= 2"
+          data-testid="low-deck-index-note"
+        >At {{ activeRules.decks === 1 ? 'one deck' : 'two decks' }} only the insurance index is deck-specific; the other lines are the shoe-game indices, which sit within a point or so of the hand-held values.</span>
       </p>
       <table
         class="w-full text-xs"

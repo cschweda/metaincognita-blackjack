@@ -8,7 +8,8 @@ const FACTS: EngineFacts = {
   h17DeltaPct: '0.22',
   dasDeltaPct: '0.14',
   dealerBustPct: 28,
-  sixteenVsTen: { standLoss: 54, hitLoss: 51 }
+  sixteenVsTen: { standLoss: 54, hitLoss: 51 },
+  insuranceIndex: '+2.4'
 }
 
 describe('myths', () => {
@@ -26,6 +27,11 @@ describe('myths', () => {
     const neverBust = myths(FACTS).find(m => m.title.includes('Never bust'))!
     expect(neverBust.truth).toContain('54')
     expect(neverBust.truth).toContain('51')
+  })
+
+  it('quotes the insurance index for the active deck count', () => {
+    const insurance = myths(FACTS).find(m => m.title.includes('Insurance'))!
+    expect(insurance.truth).toContain('TC ≥ +2.4')
   })
 })
 

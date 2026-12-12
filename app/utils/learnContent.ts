@@ -14,6 +14,8 @@ export interface EngineFacts {
   dealerBustPct: number
   /** Costs of standing/hitting hard 16 vs a ten, whole percent of stake. */
   sixteenVsTen: { standLoss: number, hitLoss: number }
+  /** Hi-Lo insurance index for the active deck count, as printed: "+3", "+1.4". */
+  insuranceIndex: string
 }
 
 /** Accurate, source-honest history — the README essay, condensed to era cards
@@ -120,7 +122,7 @@ export function myths(f: EngineFacts) {
     {
       title: 'Insurance protects good hands',
       claim: '"Always insure a 20 — protect your hand!"',
-      truth: 'Insurance is a separate bet on the hole card being a ten. With a 20 you hold two of the tens yourself — the insurance bet is even worse. Take it only at TC ≥ +3.'
+      truth: `Insurance is a separate bet on the hole card being a ten. With a 20 you hold two of the tens yourself — the insurance bet is even worse. Take it only at TC ≥ ${f.insuranceIndex}.`
     },
     {
       title: 'Due to win',
