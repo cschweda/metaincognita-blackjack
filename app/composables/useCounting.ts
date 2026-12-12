@@ -55,7 +55,13 @@ export function resetCounting(): void {
 export function useCounting() {
   const store = useBlackjackStore()
   const rc = computed(() => running.value)
-  /** Human tray-estimation model: decks remaining to the nearest half deck (spec §4.8). */
+  /**
+   * Decks remaining, to the nearest half deck as a player would read it (spec §4.8) — from the
+   * cards SEEN, not the discard tray. The two differ by the burn card and any hole card mucked
+   * unseen: those sit in the tray but are still unknown, so they belong with the undealt cards
+   * the count is spread over. It is also the divisor the Bet Lab simulates with (betRamp.ts
+   * `decksLeft`), so the panel, the bet hint and the lab read one number.
+   */
   const decksRemaining = computed(() => {
     const decks = store.settings?.rules.decks ?? 6
     const remaining = (decks * 52 - cardsSeen.value) / 52

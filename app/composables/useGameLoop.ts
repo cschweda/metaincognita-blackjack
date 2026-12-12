@@ -9,7 +9,7 @@ import { PERSONAS, decideFor } from '../utils/engine/bots'
 import type { PersonaId } from '../utils/engine/bots'
 import { mulberry32, randomSeed } from '../utils/engine/rng'
 import { useBlackjackStore } from '../stores/useBlackjackStore'
-import type { RoundRecord, DecisionRecord, InsuranceRecord } from '../stores/useBlackjackStore'
+import type { RoundRecord, DecisionRecord, HeroInput, InsuranceRecord } from '../stores/useBlackjackStore'
 import {
   countShuffle, countVisibleCard, resetCounting, restoreCounting,
   __resetCountingForTests, useCounting
@@ -51,6 +51,8 @@ let game: BlackjackGame | null = null
 let unsubscribe: (() => void) | null = null
 let roundCounter = 0
 let pumping = false
+/** Replaying a journalled input after a reload: present it at once, whatever the table's pace. */
+let instant = false
 let visibleThisRound: string[] = []
 let decisionsThisRound: DecisionRecord[] = []
 let insuranceThisRound: InsuranceRecord | null = null
@@ -90,7 +92,7 @@ const SPEED_FACTOR = { relaxed: 1.3, normal: 1, brisk: 0.45 } as const
 function delayFor(e: GameEvent): number {
   const store = useBlackjackStore()
   const s = store.settings
-  if (!s || s.mode === 'quick') return 0
+  if (!s || s.mode === 'quick' || instant) return 0
   if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return 0
   return Math.round((DELAY_BASE[e.type] ?? 0) * SPEED_FACTOR[s.speed])
 }
@@ -102,6 +104,7 @@ export function __resetGameLoopForTests(): void {
   unsubscribe = null
   roundCounter = 0
   pumping = false
+  instant = false
   visibleThisRound = []
   decisionsThisRound = []
   insuranceThisRound = null
@@ -477,7 +480,7 @@ function finalizeRound(): void {
   store.setRoundTrail(null)
   // between-rounds checkpoint: the shoe and count survive a refresh at the betting screen
   // (mid-decision checkpoints are written by snapshotToStore; this one covers settlement →
-  // next deal, and doubles as the rewind point for a refresh during the next opening deal)
+  // next deal, and is what a deal interrupted by a reload is replayed against — see journal())
   try {
     store.saveSnapshot(game.snapshot())
   } catch {
@@ -485,17 +488,31 @@ function finalizeRound(): void {
   }
 }
 
+function trailNow(): { visible: string[], decisions: DecisionRecord[], insurance: InsuranceRecord | null } {
+  return { visible: [...visibleThisRound], decisions: [...decisionsThisRound], insurance: insuranceThisRound }
+}
+
 function snapshotToStore(): void {
   if (!game) return
   const store = useBlackjackStore()
   try {
-    store.setRoundTrail({
-      visible: [...visibleThisRound],
-      decisions: [...decisionsThisRound],
-      insurance: insuranceThisRound
-    })
+    store.setRoundTrail(trailNow())
     store.saveSnapshot(game.snapshot())
   } catch { /* snapshot unsupported (test shoe) — skip */ }
+}
+
+/**
+ * The player just did something and the engine has already played it out; the felt has not.
+ * Save the input beside the snapshot it applies to (see HeroInput) so a reload before the felt
+ * catches up replays it instead of going back in time. The trail goes with it: a decision made
+ * now is already graded, and must be in the round's record without being graded again.
+ */
+function journal(input: HeroInput): void {
+  const store = useBlackjackStore()
+  // no snapshot to replay against (a test shoe that cannot be serialized) — nothing to journal
+  if (!store.roundSnapshot) return
+  store.setRoundTrail(trailNow())
+  store.savePendingInput(input)
 }
 
 /**
@@ -617,11 +634,19 @@ export function useGameLoop() {
     lastDecision.value = null
     resetPresentation()
     resetCounting()
+    // the first deal needs a table to come back to as much as any other (see HeroInput)
+    try {
+      store.saveSnapshot(game!.snapshot())
+    } catch { /* test CardSources are not serializable */ }
   }
 
   function restoreSession(): boolean {
     if (!store.sessionActive && !store.restore()) return false
     if (!store.settings) return false
+    // A pending input is replayed against the SAVED table. The live store may have moved past it
+    // (cards counted, money paid as the felt caught up), so read the saved one back; if that is
+    // not possible there is nothing consistent to replay against.
+    if (store.pendingInput && !store.restore()) store.savePendingInput(null)
     milestones = freshMilestones(store.bankroll)
     // history numbering must continue, not restart at 1 with duplicate keys
     roundCounter = store.history[store.history.length - 1]?.round ?? 0
@@ -635,6 +660,7 @@ export function useGameLoop() {
         visibleThisRound = [...(store.roundTrail?.visible ?? [])]
         decisionsThisRound = [...(store.roundTrail?.decisions ?? [])]
         insuranceThisRound = store.roundTrail?.insurance ?? null
+        replayPendingInput()
         return true
       } catch {
         // corrupt snapshot: clear it for good and fall through to a fresh shoe —
@@ -647,6 +673,37 @@ export function useGameLoop() {
     resetPresentation()
     resetCounting()
     return true
+  }
+
+  /**
+   * The reload interrupted the felt, not the game: the input saved with the snapshot was already
+   * played by the engine. Play it again — same shoe, same result — and show where it leads at
+   * once. Nothing is graded here: the decision was recorded when it was made and came back with
+   * the trail. An input the restored table refuses is dropped, and the table stays as saved.
+   */
+  function replayPendingInput(): void {
+    const input = store.pendingInput
+    if (!input || !game) return
+    instant = true
+    try {
+      if (input.kind === 'begin') {
+        if (game.phase !== 'complete' && game.phase !== 'betting') throw new Error('a round is already under way')
+        beginRound(input.heroBet, input.sideStakes)
+      } else if (input.kind === 'act') {
+        game.act(heroSpot(), input.action)
+        void pump()
+      } else {
+        game.insuranceDecision(heroSpot(), input.decision)
+        game.finishInsurance()
+        void pump()
+      }
+    } catch {
+      store.savePendingInput(null)
+      attach(BlackjackGame.restore(store.roundSnapshot!))
+      fastForwardPresentation()
+    } finally {
+      instant = false
+    }
   }
 
   function resetPresentation(): void {
@@ -686,7 +743,8 @@ export function useGameLoop() {
     }))
     queueIdle.value = true
     updateTrayFill()
-    pushAnnouncement(game.phase === 'complete' ? 'Table restored — place your bet' : 'Table restored — your move')
+    const betting = game.phase === 'complete' || game.phase === 'betting'
+    pushAnnouncement(betting ? 'Table restored — place your bet' : 'Table restored — your move')
   }
 
   function beginRound(heroBet: number, heroSideStakes: Partial<Record<SideBetKind, number>>): void {
@@ -714,6 +772,7 @@ export function useGameLoop() {
     }))
     pushAnnouncement('Bets down — cards out')
     game.beginRound(bets)
+    journal({ kind: 'begin', heroBet, sideStakes: { ...heroSideStakes } })
     void pump()
   }
 
@@ -763,6 +822,7 @@ export function useGameLoop() {
       pushAnnouncement(`${rec.deviation ? 'Count call' : 'Book'}: ${rec.action}${decision.costCents > 0 ? ` — that cost ≈$${(decision.costCents / 100).toFixed(2)}` : ''}`)
     }
     game.act(heroSpot(), action)
+    journal({ kind: 'act', action })
     void pump()
   }
 
@@ -786,6 +846,7 @@ export function useGameLoop() {
     }
     insuranceThisRound = record
     store.recordInsuranceDecision(record)
+    journal({ kind: 'insurance', decision })
     void pump()
   }
 
