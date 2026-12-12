@@ -12,9 +12,36 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
   `pnpm audit` is clean (was 39 advisories). `pnpm.overrides` pins `tar`, `glob`, `minimatch`
   and every `@tiptap/*` package to one version — pnpm resolved tiptap half at 3.26 and half at
   3.3x, which also failed the dev server's dependency optimizer with a missing export.
+- **Playwright 1.66** (was held at 1.60.0 after 1.61 crashed the e2e fixture; 1.66 runs clean).
+- **A reload during the opening deal no longer rewinds it.** This reverses the 2026-07-10
+  decision; see "Reloads while the table is presenting" below.
 
 ### Fixed
 
+- **Open items from the December assessment, 2026-12-12.**
+  - **Reloads while the table is presenting.** The engine plays an input out at once and the
+    felt catches up; the session was only saved when it had. A reload in between went back to
+    that save with the input lost — during the opening deal that meant the same shoe with the
+    cards already seen and the bet open to change, and after a play it meant the same decision
+    asked again and graded twice in lifetime stats. The deal, action or insurance choice is now
+    saved beside the snapshot it applies to and replayed on restore, shown at once. A new session
+    saves its untouched shoe so the first deal is covered too.
+  - **Count indices follow the table's rules.** The Illustrious 18 and Fab 4 were one table —
+    multi-deck, dealer stands on soft 17 — applied to every rule set. Insurance is now taken at
+    +1.4 with one deck, +2.4 with two and +3 in a shoe (coach line, grading, Bet Lab, Learn).
+    Where the dealer hits soft 17, 10 v A doubles at +3 and 12 v 6 stands down to −3; 11 v A and
+    15 v A become reverse calls (hit below −1), since the H17 book already doubles and surrenders
+    them. Learn says that at one and two decks only the insurance index is deck-specific.
+  - **Learn's break-even count** comes from the active rules' edge instead of a flat "+1".
+  - **Never-Bust Nancy** draws to soft 17 and under: a soft hand cannot break, and she had been
+    standing on soft 13.
+  - **Lifetime stats across tabs.** Each tab wrote its own whole copy, so a drill best set in one
+    tab was erased by the next hand graded in another. A tab now adopts the other's write.
+  - **Drills, keyboard and screen reader.** Focus returns to the question after Next/Again
+    instead of dropping to the page; the level, speed and mode toggles carry `aria-pressed`; Deck
+    Countdown reads each revealed card in a live region (its button's label had replaced them).
+  - New tests: the felt compared with the engine across random rounds on four table setups, and
+    a game reloaded at random moments compared with the same game left alone.
 - **Split hands on the felt, 2026-12-12.** After a split the seat dropped each hand's original
   card for the rest of the round — split 8,8 and the table showed a lone 7 with no total. The
   engine, the bankroll and the history record were always right; the view compared Vue proxies
