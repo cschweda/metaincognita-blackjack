@@ -194,6 +194,22 @@ function playRound(cg: CountedGame, betCents: number, rules: RuleSet, bankrollCe
   return spot.hands.reduce((s, h) => s + h.netResult, 0) + spot.insuranceNet
 }
 
+/**
+ * Rounds the Bet Lab auto-plays to measure a table's true-count distribution.
+ *
+ * The instant math multiplies each count bucket's frequency by the bet placed there, so it is
+ * only as good as the two thinnest buckets — TC +4 and TC ≥ +5, about 2.5% of rounds each, and
+ * where a ramp puts most of its money. This was 2,000 rounds: some fifty observations in each,
+ * and the default ramp's EV/hour came out anywhere from $6 to $20 depending on the seed (the
+ * fixed seed hid that by showing the same wrong figure every time). At 300,000 the same figure
+ * holds within about ±5% across seeds, and a pass takes roughly a second in the worker.
+ *
+ * Without a Worker the pass runs on the main thread and blocks the page, so it is kept short and
+ * the panel says how many rounds it actually used.
+ */
+export const FREQ_ROUNDS = 300_000
+export const FREQ_ROUNDS_MAIN_THREAD = 20_000
+
 /** Measure the true-count distribution at round start by actually playing. */
 export function tcFrequencies(rules: RuleSet, rounds: number, seed: number): TcFrequencies {
   const cg = countedGame(rules, seed)

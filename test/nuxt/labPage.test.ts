@@ -5,7 +5,7 @@ import { useBlackjackStore } from '../../app/stores/useBlackjackStore'
 
 // NOTE: repo precedent — no setActivePinia with mountSuspended (the Nuxt app owns Pinia).
 // happy-dom has no Worker, so the page exercises its main-thread fallback here: the
-// 2000-round engine pass runs synchronously in onMounted and stats are ready at once.
+// shorter main-thread pass runs synchronously in onMounted and stats are ready at once.
 
 describe('lab page', () => {
   beforeEach(() => {

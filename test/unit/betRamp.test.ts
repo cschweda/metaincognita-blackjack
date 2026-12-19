@@ -189,3 +189,19 @@ describe('betting-count integrity and bankroll realism', () => {
     }
   })
 })
+
+describe('the Bet Lab measures enough rounds for its dollar figures to mean something', () => {
+  it('gives the same EV/hour, within 10%, whichever seed the measurement used', async () => {
+    const { FREQ_ROUNDS } = await import('../../app/utils/betRamp')
+    const { modelledEdge } = await import('../../app/utils/engine/basicStrategy')
+    // At the old 2,000 rounds these two seeds gave $6.11 and $19.85 an hour for the same table
+    // and the same ramp: the answer was the seed. The thin buckets (TC +4 and ≥ +5, where the
+    // ramp bets most) need tens of thousands of observations, not fifty.
+    const rules = cloneRules(PRESETS.VEGAS_STRIP_6D!)
+    const ev = (seed: number) =>
+      rampStats(DEFAULT_RAMP, tcFrequencies(rules, FREQ_ROUNDS, seed), modelledEdge(rules), rules).evHourlyCents
+    const [a, b] = [ev(3), ev(4)]
+    expect(a).toBeGreaterThan(0)
+    expect(Math.abs(a - b) / Math.max(a, b)).toBeLessThan(0.10)
+  }, 30_000)
+})

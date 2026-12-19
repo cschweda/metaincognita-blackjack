@@ -4,7 +4,7 @@ import { expect, test } from '@nuxt/test-utils/playwright'
  *  this spec is the only place the real worker protocol executes end-to-end. */
 test('the Bet Lab measures TC frequencies and runs a worker simulation to a fan chart', async ({ page, goto }) => {
   await goto('/lab', { waitUntil: 'hydration' })
-  // the mount-time frequency measurement (2000 engine rounds in the worker) must land
+  // the mount-time frequency measurement (300,000 engine rounds in the worker, about a second) must land
   await expect(page.getByTestId('lab-ev-round')).toBeVisible({ timeout: 60_000 })
 
   // shrink the run so CI stays quick, then simulate through the real worker
