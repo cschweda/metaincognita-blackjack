@@ -82,4 +82,16 @@ describe('setup pickers — pressed state for assistive tech', () => {
     expect(nancyBtn.attributes('aria-pressed')).toBe('false')
     expect(nancyBtn.attributes('disabled')).toBeDefined() // at max — not silently ignored
   })
+  // People reported not knowing how to begin: the button was the last thing on a page that
+  // scrolled. It now comes before the choices in the document, with what it will start.
+  it('puts the start button ahead of the table and training choices and says what it starts', async () => {
+    const w = await mountSuspended(IndexPage)
+    const html = w.html()
+    expect(html.indexOf('data-testid="start"')).toBeGreaterThan(-1)
+    expect(html.indexOf('data-testid="start"')).toBeLessThan(html.indexOf('Table rules'))
+    expect(html.indexOf('data-testid="start"')).toBeLessThan(html.indexOf('data-testid="advisor-select"'))
+    expect(w.find('[data-testid="start-summary"]').text().replace(/\s+/g, ' '))
+      .toBe('Vegas Strip 6-deck · $500 bankroll · heads-up')
+    expect(w.findAll('[data-testid="start"]')).toHaveLength(1)
+  })
 })

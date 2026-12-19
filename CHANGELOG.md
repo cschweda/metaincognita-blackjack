@@ -7,6 +7,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
 
 ### Changed
 
+- **The setup page starts with the way in.** "Take a seat" was the last thing on a page that
+  scrolled, and people could not find how to begin. It now leads, in a card that says what it
+  will start (table, bankroll, companions). From 1024px wide the page is two columns: table and
+  companions on the left, the start card and training settings on the right. The scrollbar is at
+  the window's edge instead of beside the centred column.
 - **Node 24** in `.nvmrc` (CI reads it) and Netlify's `NODE_VERSION`.
 - **Dependencies:** nuxt 4.7.1, @nuxt/ui 4.13.2, happy-dom 21, plus in-range dev tooling.
   `pnpm audit` is clean (was 39 advisories). `pnpm.overrides` pins `tar`, `glob`, `minimatch`
