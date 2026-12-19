@@ -230,40 +230,61 @@ onBeforeUnmount(() => {
 
     <!-- felt -->
     <BotChips :spots="spotsView" />
-    <div class="relative min-h-0 flex-1 p-2">
-      <BlackjackTable :rules="rules">
-        <template #dealer>
-          <DealerArea
-            :cards="dealerRow"
-            :tray-fill="trayFill"
-            :penetration="rules.penetration"
-            :announcement="latestAnnouncement"
-            :live-text="liveText"
-          />
-        </template>
-        <template #seat="{ spotId }">
-          <div
-            v-if="spotBySeat.get(spotId)"
-            :class="spotId === heroSpotId ? '' : 'hidden md:block'"
-          >
-            <SpotSeat
-              :spot="spotBySeat.get(spotId)!"
-              :is-hero="spotId === heroSpotId"
-              :is-active="phase === 'playerTurns' && spotId === heroSpotId && canAct"
+    <div class="relative flex min-h-0 flex-1 flex-col p-2">
+      <div class="relative min-h-0 flex-1">
+        <BlackjackTable :rules="rules">
+          <template #dealer>
+            <DealerArea
+              :cards="dealerRow"
+              :tray-fill="trayFill"
+              :penetration="rules.penetration"
+              :announcement="latestAnnouncement"
+              :live-text="liveText"
             />
-          </div>
-          <!-- empty-seat markers only when companions are at the table: a heads-up
-               session reads as exactly you vs the dealer (first-time clarity) -->
-          <div
-            v-else-if="(store.settings?.botIds.length ?? 0) > 0"
-            class="hidden h-10 w-10 rounded-full border border-dashed border-[var(--accent-cream)]/15 md:block"
-            aria-hidden="true"
-          />
-        </template>
-      </BlackjackTable>
+          </template>
+          <template #seat="{ spotId }">
+            <div
+              v-if="spotBySeat.get(spotId)"
+              :class="spotId === heroSpotId ? '' : 'hidden md:block'"
+            >
+              <SpotSeat
+                :spot="spotBySeat.get(spotId)!"
+                :is-hero="spotId === heroSpotId"
+                :is-active="phase === 'playerTurns' && spotId === heroSpotId && canAct"
+              />
+            </div>
+            <!-- empty-seat markers only when companions are at the table: a heads-up
+                 session reads as exactly you vs the dealer (first-time clarity) -->
+            <div
+              v-else-if="(store.settings?.botIds.length ?? 0) > 0"
+              class="hidden h-10 w-10 rounded-full border border-dashed border-[var(--accent-cream)]/15 md:block"
+              aria-hidden="true"
+            />
+          </template>
+        </BlackjackTable>
+        <p
+          class="sr-only"
+          role="status"
+          data-testid="outcome-live"
+        >
+          {{ outcomeLive }}
+        </p>
+        <RoundOutcome :summary="roundSummary" />
+        <StudyHotspots
+          v-if="studyMode && rules"
+          :rules="rules"
+        />
+      </div>
 
-      <div class="pointer-events-none absolute right-2 top-2 z-10 flex w-52 flex-col gap-2 md:w-64">
-        <div class="pointer-events-auto">
+      <!-- The coach and the count. Beside the felt from md up; on a phone they sit UNDER it, in
+           a fixed-height row — floated over the felt there they covered the dealer's hole card
+           and half the upcard, and a row that grew with its text would resize the felt mid-hand. -->
+      <div
+        class="z-10 mt-2 grid h-36 shrink-0 gap-2 md:pointer-events-none md:absolute md:right-2 md:top-2 md:mt-0 md:flex md:h-auto md:w-64 md:flex-col"
+        :class="store.settings!.count === 'off' ? 'grid-cols-1' : 'grid-cols-2'"
+        data-testid="table-panels"
+      >
+        <div class="min-h-0 overflow-y-auto md:pointer-events-auto md:overflow-visible">
           <AdvisorPanel
             :intensity="store.settings!.advisor"
             :recommendation="advisorRec"
@@ -274,22 +295,13 @@ onBeforeUnmount(() => {
             :bet-hint="betHint"
           />
         </div>
-        <div class="pointer-events-auto">
+        <div
+          v-if="store.settings!.count !== 'off'"
+          class="min-h-0 overflow-y-auto md:pointer-events-auto md:overflow-visible"
+        >
           <CountPanel ref="countPanel" />
         </div>
       </div>
-      <p
-        class="sr-only"
-        role="status"
-        data-testid="outcome-live"
-      >
-        {{ outcomeLive }}
-      </p>
-      <RoundOutcome :summary="roundSummary" />
-      <StudyHotspots
-        v-if="studyMode && rules"
-        :rules="rules"
-      />
     </div>
 
     <!-- controls -->

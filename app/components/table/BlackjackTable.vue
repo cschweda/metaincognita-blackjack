@@ -103,12 +103,14 @@ const dealerRule = computed(() => props.rules.dealerHitsSoft17 ? 'DEALER HITS SO
       <slot name="dealer" />
     </div>
 
-    <!-- player seats (HTML overlay at the same anchors) -->
+    <!-- player seats (HTML overlay at the same anchors). A seat is centred on its anchor, so on
+         a short felt (a phone, with the panels under it) the lowest seats ran off the bottom edge;
+         the cap keeps a seat's cards, bet and name inside the rail. -->
     <div
       v-for="(pos, i) in seatPositions"
       :key="i"
       class="absolute -translate-x-1/2 -translate-y-1/2"
-      :style="{ left: `${pos.leftPct}%`, top: `${pos.topPct}%` }"
+      :style="{ left: `${pos.leftPct}%`, top: `min(${pos.topPct}%, calc(100% - 6.25rem))` }"
       :data-testid="`seat-${i}`"
     >
       <slot

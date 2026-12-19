@@ -150,4 +150,24 @@ describe('table page integration (quick mode, seeded)', () => {
     const page = await mountSuspended(TablePage)
     expect(page.findAll('.border-dashed.rounded-full').length).toBe(0)
   })
+
+  it('keeps the coach and count panels off the felt on a phone', async () => {
+    // Floated over the felt at every width, the panels covered the dealer's hole card and half
+    // the upcard on a 390px screen. They are positioned over the felt from md up only, and are
+    // not children of the felt, so below md they cannot overlap it.
+    const loop = useGameLoop()
+    loop.startSession({
+      rules: cloneRules(PRESETS.VEGAS_STRIP_6D!), mode: 'quick', speed: 'normal', flair: false,
+      botIds: ['bea'], advisor: 'coach', count: 'shown', advancedDeviations: false
+    }, 100_000, 7)
+    const page = await mountSuspended(TablePage)
+    const panels = page.find('[data-testid="table-panels"]')
+    expect(panels.classes()).toContain('md:absolute')
+    expect(panels.classes()).not.toContain('absolute')
+    expect(panels.find('[data-testid="advisor-toggle"]').exists()).toBe(true)
+    expect(panels.find('[data-testid="count-toggle"]').exists()).toBe(true)
+    const felt = page.find('[data-testid="felt"]').element
+    expect(panels.element.contains(felt)).toBe(false)
+    expect(felt.parentElement!.parentElement!.contains(panels.element)).toBe(false)
+  })
 })
