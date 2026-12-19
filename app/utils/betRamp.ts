@@ -6,7 +6,7 @@ import type { RuleSet } from './engine/rules'
 import { BlackjackGame } from './engine/round'
 import { CountTracker, advantageEstimate, insuranceIndex } from './engine/counting'
 import { decideFor } from './engine/bots'
-import { actionEVs, clampToLegal, contextForHand } from './engine/basicStrategy'
+import { actionEVs, clampToLegal, contextForHand, softKickerOf } from './engine/basicStrategy'
 import { handTotal, isPair, legalActions } from './engine/hand'
 import { bucketOf } from './engine/cards'
 
@@ -174,9 +174,10 @@ function playRound(cg: CountedGame, betCents: number, rules: RuleSet, bankrollCe
         const { total, soft } = handTotal(hand.cards)
         // contextForHand, not evalContext: a pair must be priced against the same shoe the chart
         // and the advisor use, or the lab reports risk-of-ruin for a player the app never teaches
+        const pair = isPair(hand.cards) ? bucketOf(hand.cards[0]!) : null
+        const twoCards = hand.cards.length === 2
         const ctx = contextForHand(
-          rules, bucketOf(game.dealerUp!),
-          isPair(hand.cards) ? bucketOf(hand.cards[0]!) : null)
+          rules, bucketOf(game.dealerUp!), pair, softKickerOf({ total, soft, twoCards, pair }))
         const evs = actionEVs(
           { total, soft, twoCards: hand.cards.length === 2, fromSplit: hand.fromSplit }, ctx)
         // Rank every AFFORDABLE legal alternative, not just stand vs hit. Double and split are
