@@ -10,7 +10,8 @@ import { RANK_DISPLAY, SUIT_SYMBOLS, spokenCard, type Card } from '~/utils/engin
 const props = withDefaults(defineProps<{
   card?: Card | null
   faceUp?: boolean
-  size?: 'sm' | 'md' | 'lg'
+  /** 'dealer' is sm on a phone and md from the md breakpoint up. */
+  size?: 'sm' | 'md' | 'lg' | 'dealer'
 }>(), {
   card: null,
   faceUp: false,
@@ -20,6 +21,7 @@ const props = withDefaults(defineProps<{
 const sizeClasses = computed(() => {
   switch (props.size) {
     case 'sm': return { card: 'w-16 h-[5.5rem]', rank: 'text-base', suit: 'text-2xl', corner: 'text-xs' }
+    case 'dealer': return { card: 'w-16 h-[5.5rem] md:w-20 md:h-[7rem]', rank: 'text-base md:text-xl', suit: 'text-2xl md:text-3xl', corner: 'text-xs md:text-sm' }
     case 'lg': return { card: 'w-28 h-[10rem]', rank: 'text-3xl', suit: 'text-5xl', corner: 'text-base' }
     default: return { card: 'w-20 h-[7rem]', rank: 'text-xl', suit: 'text-3xl', corner: 'text-sm' }
   }

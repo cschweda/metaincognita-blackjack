@@ -29,6 +29,14 @@ describe('DealerArea — the dealer total', () => {
     mountSuspended(DealerArea, { props: { cards, trayFill: 0, penetration: 0.75, announcement: '', liveText: '' } })
   const total = async (...args: Parameters<typeof mount>) => (await mount(...args)).find('[data-testid="dealer-total"]')
 
+  // On a phone the felt is short: full-size dealer cards pushed this line under the player's hand.
+  it('deals the dealer the small card on a phone and the full one from md up', async () => {
+    const w = await mount([{ card: { rank: 13, suit: 'hearts' }, faceUp: true }])
+    const html = w.html()
+    expect(html).toContain('w-16')
+    expect(html).toContain('md:w-20')
+  })
+
   it('names only the upcard while the hole is down — never the hidden total', async () => {
     const t = await total([
       { card: { rank: 13, suit: 'hearts' }, faceUp: true },

@@ -31,3 +31,12 @@ export function sideBetOutcomeText(label: string): string {
   if (bust) return `${bust[1]}-card bust`
   return SIDE_LABELS[label] ?? label.replace(/-/g, ' ')
 }
+
+/**
+ * A call-out about one seat's hand, with the seat named: 'Bust' → 'Bea: Bust', 'You: Bust'.
+ * These lines are shown beside the dealer's own total, where an unnamed "Bust" reads as the
+ * dealer's — and with companions at the table it usually is not even the player's.
+ */
+export function namedCallout(text: string, who: string | null): string {
+  return who ? `${who}: ${text}` : text
+}

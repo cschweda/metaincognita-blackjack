@@ -11,7 +11,9 @@ import type { SpotView } from '~/composables/useGameLoop'
  * Their cards are part of the running count, so they have to be here: this strip used to carry a
  * name and a result only, which left a phone player counting — and, in self-check mode, being
  * quizzed on — cards that were never shown. Seats are listed in deal order (first base first), and
- * the strip wraps rather than scrolls so no hand is ever off screen.
+ * the strip wraps so hands stay on screen. It is capped at three rows and scrolls past that (a
+ * full table of split hands): uncapped, it took the height from the felt until the player's cards
+ * sat on top of the dealer's line.
  */
 const props = defineProps<{
   spots: SpotView[]
@@ -44,7 +46,7 @@ const bots = computed(() => props.spots
 <template>
   <div
     v-if="bots.length"
-    class="flex flex-wrap gap-x-1.5 gap-y-1 px-2 pb-1 md:hidden"
+    class="flex max-h-[6.75rem] shrink-0 flex-wrap gap-x-1.5 gap-y-1 overflow-y-auto px-2 pb-1 md:hidden"
     data-testid="bot-chips"
   >
     <div

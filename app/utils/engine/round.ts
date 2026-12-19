@@ -128,7 +128,8 @@ export type GameEvent
   = { type: 'shuffle' }
     | { type: 'card-dealt', to: 'dealer-up' | 'dealer-hole' | 'dealer-draw' | { spotId: number, handIndex: number }, card: Card, faceUp: boolean }
     | { type: 'count-visible-card', card: Card }
-    | { type: 'announce', text: string }
+    /** `spotId` is set when the call-out is about one seat's hand (a total, a bust, a blackjack). */
+    | { type: 'announce', text: string, spotId?: number }
     | { type: 'phase', phase: Phase }
     | { type: 'peek-result', blackjack: boolean }
     | { type: 'hole-revealed', card: Card }
@@ -430,7 +431,7 @@ export class BlackjackGame {
         hand.outcome = 'blackjack'
         hand.resolved = true
         this.emit({ type: 'hand-settled', spotId: spot.spotId, handIndex: 0, outcome: 'blackjack', net: hand.netResult })
-        this.emit({ type: 'announce', text: 'Blackjack!' })
+        this.emit({ type: 'announce', text: 'Blackjack!', spotId: spot.spotId })
       }
     }
 
@@ -456,7 +457,7 @@ export class BlackjackGame {
       case 'hit': {
         hand.cards.push(this.deal({ spotId, handIndex: spot.activeHandIndex }, true))
         const { total } = handTotal(hand.cards)
-        this.emit({ type: 'announce', text: `${total}` })
+        this.emit({ type: 'announce', text: `${total}`, spotId })
         if (total >= 21) this.finishHand(spot, hand)
         break
       }
@@ -479,11 +480,11 @@ export class BlackjackGame {
         // announcement has to wait too: it reaches an aria-live region, so promising "half"
         // before the hole is turned tells a screen-reader user the opposite of what happens.
         if (this.holeCouldMakeNatural) {
-          this.emit({ type: 'announce', text: 'Surrender — settled when the hole card is turned' })
+          this.emit({ type: 'announce', text: 'Surrender — settled when the hole card is turned', spotId })
         } else {
           hand.netResult = -Math.ceil(hand.bet / 2)
           hand.outcome = 'surrender'
-          this.emit({ type: 'announce', text: 'Surrender — half the wager returned' })
+          this.emit({ type: 'announce', text: 'Surrender — half the wager returned', spotId })
           this.emit({ type: 'hand-settled', spotId, handIndex: spot.activeHandIndex, outcome: 'surrender', net: hand.netResult })
         }
         this.finishHand(spot, hand)
@@ -518,7 +519,7 @@ export class BlackjackGame {
     if (isBust(hand.cards) && !hand.surrendered) {
       hand.netResult = -hand.bet
       hand.outcome = 'lose'
-      this.emit({ type: 'announce', text: 'Bust' })
+      this.emit({ type: 'announce', text: 'Bust', spotId: spot.spotId })
       this.emit({ type: 'hand-settled', spotId: spot.spotId, handIndex: spot.hands.indexOf(hand), outcome: 'lose', net: hand.netResult })
     }
     // move to the next unresolved hand at this spot, dealing its second card if it's a fresh split hand
