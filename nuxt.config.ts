@@ -19,6 +19,10 @@ export default defineNuxtConfig({
       // inline so the first paint is dark even before any stylesheet arrives
       bodyAttrs: { style: 'background-color: #0a0a0a' },
       title: 'Blackjack Trainer',
+      link: [
+        { rel: 'icon', href: '/favicon.ico', sizes: '48x48' },
+        { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' }
+      ],
       meta: [
         { name: 'description', content: 'Authentic casino blackjack simulator and trainer — basic strategy, card counting, official-rulebook rules' },
         { property: 'og:title', content: 'Blackjack Trainer' },

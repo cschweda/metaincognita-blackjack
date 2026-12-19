@@ -568,3 +568,36 @@ describe('inPlay — money still at risk', () => {
     expect(loop.inPlay.value).toBe(1000)
   })
 })
+
+describe('call-outs about a seat name the seat', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    localStorage.clear()
+    __resetGameLoopForTests()
+    __resetCountingForTests()
+  })
+
+  // The line is shown beside the dealer's own total. An unnamed "Bust" there read as the dealer's
+  // — on the live site a companion busted and the felt said "Shows 10 · Bust".
+  it('never shows a bare "Bust" or "Blackjack!" — it says whose', () => {
+    const loop = useGameLoop()
+    const seen = new Set<string>()
+    loop.startSession(settings({ botIds: ['lou', 'bea', 'nancy'] }), 1_000_000, 5)
+    for (let round = 0; round < 60; round++) {
+      loop.beginRound(1000, {})
+      if (loop.phase.value === 'insurance') loop.heroInsurance(null)
+      while (loop.phase.value === 'playerTurns') {
+        // hit to 17: busts the hero often enough to see the hero's own call-out too
+        const h = loop.spotsView.value.find(v => v.occupant === 'hero')!.hands[0]!
+        const total = h.cards.reduce((t, c) => t + Math.min(c.rank === 14 ? 1 : c.rank, 10), 0)
+        loop.act(total < 17 && loop.legalActions.value.includes('hit') ? 'hit' : 'stand')
+        for (const a of loop.announcements.value) seen.add(a.text)
+      }
+      for (const a of loop.announcements.value) seen.add(a.text)
+    }
+    const callouts = [...seen].filter(t => /Bust$|Blackjack!$/.test(t))
+    expect(callouts.length).toBeGreaterThan(0)
+    for (const t of callouts) expect(t).toMatch(/^(You|Lou|Bea|Nancy): (Bust|Blackjack!)$/)
+    expect(callouts).toContain('You: Bust')
+  })
+})

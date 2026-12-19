@@ -36,6 +36,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
     the shoe, as pair rows do. That also reaches A,2 v 4, A,3 v 4 and A,6 v 2 at one deck.
     Checked against an exact card-by-card calculation; three near-ties still differ (A,2 v 5 at
     eight decks S17, and A,3 v 4 and A,6 v 2 at two decks) and the chart says so under itself.
+  - **Found on the live site after that release.** On a phone with three or more companions the
+    strip above the felt grew until the player's cards covered the dealer's line: the dealer's
+    cards are now the small size on a phone and the strip stops at three rows and scrolls. A
+    companion's "Bust" appeared unnamed beside the dealer's total; call-outs about a seat now
+    name it ("Bea: Bust", "You: Bust"). `/favicon.ico` returned 404; the site has a favicon.
 
 - **Open items from the December assessment, 2026-12-12.**
   - **Reloads while the table is presenting.** The engine plays an input out at once and the

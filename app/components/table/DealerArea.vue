@@ -57,19 +57,21 @@ const trayPct = computed(() => Math.round(Math.min(1, Math.max(0, props.trayFill
     </div>
 
     <!-- Dealer cards + announcement -->
-    <div class="flex min-h-28 flex-col items-center gap-2">
+    <!-- smaller cards and a tighter gap on a phone: with three rows of companions above the felt
+         the full-size hand pushed this line underneath the player's own cards -->
+    <div class="flex min-h-[5.5rem] flex-col items-center gap-1 md:min-h-28 md:gap-2">
       <div class="flex gap-1.5">
         <PlayingCard
           v-for="(c, i) in cards"
           :key="i"
           :card="c.card"
           :face-up="c.faceUp"
-          size="md"
+          size="dealer"
         />
       </div>
       <!-- on a dark plate: this line sits where the felt's lettering runs, and bare text on top
            of "DEALER STANDS ON ALL 17s" was unreadable in both directions -->
-      <div class="flex min-h-6 items-center gap-2 text-sm">
+      <div class="flex min-h-6 flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-xs md:text-sm">
         <span
           v-if="totalText"
           class="whitespace-nowrap rounded bg-neutral-950/75 px-1.5 py-0.5 font-semibold text-[var(--accent-cream)]"
@@ -77,7 +79,7 @@ const trayPct = computed(() => Math.round(Math.min(1, Math.max(0, props.trayFill
         >{{ totalText }}</span>
         <p
           v-if="announcement"
-          class="rounded bg-neutral-950/75 px-1.5 py-0.5 text-[var(--accent-cream)]/90"
+          class="whitespace-nowrap rounded bg-neutral-950/75 px-1.5 py-0.5 text-[var(--accent-cream)]/90"
           data-testid="dealer-announcement"
         >
           {{ announcement }}

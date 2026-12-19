@@ -15,6 +15,7 @@ import {
   __resetCountingForTests, useCounting
 } from './useCounting'
 import { adviseHand, adviseInsurance, decisionCost, summarizeRound } from '../utils/advisor'
+import { namedCallout } from '../utils/outcomeBadges'
 import { freshMilestones, roundMilestones, shuffleMilestone } from '../utils/milestones'
 import type { MilestoneState } from '../utils/milestones'
 
@@ -233,12 +234,17 @@ function applyEvent(e: GameEvent): void {
       if (hole) hole.faceUp = true
       break
     }
-    case 'announce':
-      // A hit announces its bare total ("20"). That is spoken, but it stays off the dealer's strip:
-      // beside the dealer's own total a lone number reads as the dealer's, whoever drew the card.
-      if (/^\d+$/.test(e.text)) liveText.value = e.text
-      else pushAnnouncement(e.text)
+    case 'announce': {
+      // A call-out about one seat names the seat: this line sits beside the dealer's total, and
+      // an unnamed "Bust" there reads as the dealer's.
+      const view = e.spotId === undefined ? undefined : spotsView.value.find(v => v.spotId === e.spotId)
+      const who = !view ? null : view.occupant === 'hero' ? 'You' : personaShortName(view.occupant)
+      // A hit announces its bare total ("20"). That is spoken, but it stays off the dealer's
+      // strip: the seat shows its own total, and the strip would churn on every card.
+      if (/^\d+$/.test(e.text)) liveText.value = namedCallout(e.text, who)
+      else pushAnnouncement(namedCallout(e.text, who))
       break
+    }
     case 'peek-result':
       pushAnnouncement(e.blackjack ? 'Dealer has blackjack' : 'Dealer checks… no blackjack')
       break
@@ -268,6 +274,11 @@ function applyEvent(e: GameEvent): void {
       visibleThisRound.push(displayCard(e.card))
       break
   }
+}
+
+/** 'By-the-Book Bea' → 'Bea'. */
+function personaShortName(id: PersonaId): string {
+  return (PERSONAS.find(p => p.id === id)?.name ?? id).split(' ').pop()!
 }
 
 function pushAnnouncement(text: string, opts: { live?: boolean } = {}): void {
