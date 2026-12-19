@@ -7,6 +7,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
 
 ### Changed
 
+- **Out of chips offers a buy-in.** When the bankroll falls below the table minimum the table
+  says so ("Bankroll exhausted", with what is left and the minimum) and offers a buy-in of $200,
+  $500 or $1,000 that keeps the shoe, count and history. It used to offer only "Back to setup",
+  which ends the session. A buy-in is recorded apart from winnings, shown beside the session's
+  round count, and taken back out of the Analysis bankroll curve.
+- **A bet can never stand above the bankroll, and the bar says why Deal is held.** A wager left
+  on the layout that a loss made unaffordable is cut to fit, with a line saying so. A held Deal
+  now always has a reason beside it: no bet yet, under the table minimum, or out of chips.
+  Greyed-out chips are explained too.
 - **The setup page starts with the way in.** "Take a seat" was the last thing on a page that
   scrolled, and people could not find how to begin. It now leads, in a card that says what it
   will start (table, bankroll, companions). From 1024px wide the page is two columns: table and

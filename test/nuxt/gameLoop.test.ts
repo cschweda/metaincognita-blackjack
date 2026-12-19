@@ -601,3 +601,56 @@ describe('call-outs about a seat name the seat', () => {
     expect(callouts).toContain('You: Bust')
   })
 })
+
+describe('buying in when the bankroll is exhausted', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    localStorage.clear()
+    __resetGameLoopForTests()
+    __resetCountingForTests()
+  })
+
+  it('tops up the bankroll, clears the bust-out, keeps the session, and is not counted as winnings', () => {
+    const store = useBlackjackStore()
+    const loop = useGameLoop()
+    loop.startSession(settings(), 1_000, 7) // exactly one minimum bet
+    let guard = 0
+    while (!loop.bustedOut.value && guard++ < 200) {
+      if (store.bankroll < 1000) break
+      loop.beginRound(1000, {})
+      if (loop.phase.value === 'insurance') loop.heroInsurance(null)
+      while (loop.phase.value === 'playerTurns') loop.act('stand')
+      if (store.bankroll >= 2000) store.applyNet('hands', -(store.bankroll - 1000)) // keep it on the edge
+    }
+    expect(loop.bustedOut.value).toBe(true)
+    const rounds = store.session.roundsPlayed
+    const returned = store.session.totalReturned
+
+    expect(loop.buyIn(20_000)).toBe(true)
+    expect(store.bankroll).toBeGreaterThanOrEqual(20_000)
+    expect(loop.bustedOut.value).toBe(false)
+    expect(store.sessionActive).toBe(true)
+    expect(store.session.roundsPlayed).toBe(rounds) // same session, history intact
+    expect(store.session.totalReturned).toBe(returned) // a buy-in is not a payout
+    expect(store.session.boughtIn).toBe(20_000)
+    expect(store.buyIns).toEqual([{ afterRound: rounds, amount: 20_000 }])
+
+    // and it survives a reload
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)!)
+    expect(saved.buyIns).toEqual([{ afterRound: rounds, amount: 20_000 }])
+    expect(saved.session.boughtIn).toBe(20_000)
+
+    loop.beginRound(1000, {}) // play goes on
+    expect(['insurance', 'playerTurns', 'complete']).toContain(loop.phase.value)
+  })
+
+  it('refuses a buy-in that is not a positive whole number of cents', () => {
+    const store = useBlackjackStore()
+    const loop = useGameLoop()
+    loop.startSession(settings(), 1_000, 7)
+    expect(loop.buyIn(0)).toBe(false)
+    expect(loop.buyIn(-500)).toBe(false)
+    expect(loop.buyIn(12.5)).toBe(false)
+    expect(store.bankroll).toBe(1_000)
+  })
+})

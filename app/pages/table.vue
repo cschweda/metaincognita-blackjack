@@ -347,7 +347,7 @@ onBeforeUnmount(() => {
           >
             Study
           </UButton>
-          <span>Session: {{ store.session.roundsPlayed }} rounds</span>
+          <span>Session: {{ store.session.roundsPlayed }} {{ store.session.roundsPlayed === 1 ? 'round' : 'rounds' }}<template v-if="store.session.boughtIn > 0"> · bought in {{ formatCents(store.session.boughtIn) }}</template></span>
         </div>
       </div>
       <ActionBar
@@ -370,24 +370,49 @@ onBeforeUnmount(() => {
       />
     </div>
 
-    <!-- busted -->
+    <!-- out of chips: say so, and offer the way back in. This used to offer only "Back to setup",
+         which ends the session — history, count and shoe gone — to get more chips. -->
     <UModal
       :open="loop.bustedOut.value"
       :dismissible="false"
-      title="Bankroll busted"
+      :close="false"
+      title="Bankroll exhausted"
     >
       <template #body>
-        <p class="text-sm text-neutral-400">
-          You're below the table minimum after {{ store.session.roundsPlayed }} rounds.
-          The shoe doesn't care — that's the lesson. Set up a new session to keep practicing.
-        </p>
+        <div
+          class="space-y-2 text-sm text-neutral-300"
+          data-testid="busted-notice"
+        >
+          <p>
+            You have {{ formatCents(store.bankroll) }} left after {{ store.session.roundsPlayed }}
+            {{ store.session.roundsPlayed === 1 ? 'round' : 'rounds' }} — less than this table's {{ formatCents(rules.minBet) }} minimum, so you cannot
+            place a bet.
+          </p>
+          <p class="text-neutral-400">
+            Buy in again to keep playing this table with the same shoe and history, or go back to
+            setup to start over. A buy-in is tracked separately and never counted as winnings.
+          </p>
+        </div>
       </template>
       <template #footer>
-        <UButton
-          color="primary"
-          label="Back to setup"
-          @click="backToSetup"
-        />
+        <div class="flex flex-wrap items-center gap-2">
+          <UButton
+            v-for="amount in store.BUY_IN_AMOUNTS"
+            :key="amount"
+            color="primary"
+            :data-testid="`buy-in-${amount}`"
+            @click="loop.buyIn(amount)"
+          >
+            Buy in {{ formatCents(amount) }}
+          </UButton>
+          <UButton
+            color="neutral"
+            variant="ghost"
+            label="Back to setup"
+            data-testid="busted-setup"
+            @click="backToSetup"
+          />
+        </div>
       </template>
     </UModal>
   </main>

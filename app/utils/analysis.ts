@@ -76,12 +76,21 @@ export function sideBetLedger(history: RoundRecord[]): Array<{ name: string, sta
   return [...map.entries()].map(([name, v]) => ({ name, ...v }))
 }
 
-/** Oldest→newest bankroll curve ending at `current` — one point before each round plus the end. */
-export function bankrollSeries(history: RoundRecord[], current: number): number[] {
+/**
+ * Oldest→newest bankroll curve ending at `current`: point i is the bankroll as round i was dealt,
+ * and the last point is now. A buy-in taken after a round is part of the next point, so walking
+ * backwards takes it out again — without that every earlier point would sit a buy-in too high,
+ * and a session that went broke and bought back in would look like it never dipped.
+ */
+export function bankrollSeries(
+  history: RoundRecord[], current: number, buyIns: Array<{ afterRound: number, amount: number }> = []
+): number[] {
+  const boughtAfter = (round: number): number =>
+    buyIns.reduce((sum, b) => sum + (b.afterRound === round ? b.amount : 0), 0)
   const series = new Array<number>(history.length + 1)
   series[history.length] = current
   for (let i = history.length - 1; i >= 0; i--) {
-    series[i] = series[i + 1]! - heroNetOf(history[i]!)
+    series[i] = series[i + 1]! - boughtAfter(history[i]!.round) - heroNetOf(history[i]!)
   }
   return series
 }

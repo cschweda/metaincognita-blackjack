@@ -70,16 +70,55 @@ describe('ActionBar — betting', () => {
     expect(w.emitted('deal')![0]).toEqual([2500, { buster: 500 }])
   })
 
-  it('says so when the committed amount exceeds the bankroll (no silent dead Deal)', async () => {
+  it('never lets a bet stand above the bankroll — it trims the bet and says why', async () => {
     const w = await mountSuspended(ActionBar, {
-      props: { ...base, phase: 'betting', bankroll: 20_000 }
+      props: { ...base, phase: 'betting', bankroll: 100_000 }
     })
-    // drive the exposed state directly — UI paths now clamp, this guards future codepaths
+    await w.find('[data-testid="chip-10000"]').trigger('click') // $100 main
+    await w.find('[data-testid="target-buster"]').trigger('click')
+    await w.find('[data-testid="chip-2500"]').trigger('click') // $25 Buster
+    // the round is lost and the bankroll falls under the bet still on the layout
+    await w.setProps({ bankroll: 6_000 })
+    const hint = w.find('[data-testid="bankroll-hint"]')
+    expect(hint.text()).toContain('Bet reduced to $60')
+    expect(hint.text()).toContain('cannot bet more than your $60 bankroll')
+    expect(w.find('[data-testid="deal"]').attributes('disabled')).toBeUndefined()
+    await w.find('[data-testid="deal"]').trigger('click')
+    expect(w.emitted('deal')![0]).toEqual([6_000, {}]) // side bet dropped: nothing left to cover it
+  })
+
+  it('trims a bet armed above the bankroll by any other path', async () => {
+    const w = await mountSuspended(ActionBar, { props: { ...base, phase: 'betting', bankroll: 20_000 } })
     const vm = w.vm as unknown as { mainBet: number }
     vm.mainBet = 30_000
     await w.vm.$nextTick()
+    expect(vm.mainBet).toBe(20_000)
+    expect(w.find('[data-testid="bankroll-hint"]').text()).toContain('your $200 bankroll')
+  })
+
+  it('says why Deal is held back: no bet yet, under the minimum, or out of chips', async () => {
+    const w = await mountSuspended(ActionBar, { props: { ...base, phase: 'betting' } })
+    const reason = () => w.find('[data-testid="deal-reason"]')
+    expect(reason().text()).toContain('Add chips to bet')
+    expect(reason().text()).toContain(`$${base.rules.minBet / 100}`)
+    await w.find('[data-testid="chip-100"]').trigger('click') // $1 on a table with a higher minimum
+    expect(reason().text()).toContain('Table minimum is')
+    await w.setProps({ bankroll: 500 })
+    expect(reason().text()).toContain('below the')
+    expect(reason().text()).toContain('buy in')
     expect(w.find('[data-testid="deal"]').attributes('disabled')).toBeDefined()
-    expect(w.find('[data-testid="bankroll-hint"]').text()).toContain('more than your $200 bankroll')
+    // one message, not two: the buy-in line covers it, and a win or buy-in clears any trim notice
+    expect(w.find('[data-testid="bankroll-hint"]').exists()).toBe(false)
+    await w.setProps({ bankroll: 20_500 })
+    expect(w.find('[data-testid="bankroll-hint"]').exists()).toBe(false)
+  })
+
+  it('explains greyed-out chips, and says nothing when a bet can be dealt', async () => {
+    const w = await mountSuspended(ActionBar, { props: { ...base, phase: 'betting', bankroll: 23_500 } })
+    expect(w.find('[data-testid="chip-50000"]').attributes('disabled')).toBeDefined()
+    expect(w.find('[data-testid="chip-limit"]').text()).toContain('past your $235 bankroll')
+    await w.find('[data-testid="chip-2500"]').trigger('click')
+    expect(w.find('[data-testid="deal-reason"]').exists()).toBe(false)
   })
 })
 

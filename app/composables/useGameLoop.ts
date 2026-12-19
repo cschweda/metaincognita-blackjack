@@ -16,6 +16,7 @@ import {
 } from './useCounting'
 import { adviseHand, adviseInsurance, decisionCost, summarizeRound } from '../utils/advisor'
 import { namedCallout } from '../utils/outcomeBadges'
+import { formatCents } from '../utils/format'
 import { freshMilestones, roundMilestones, shuffleMilestone } from '../utils/milestones'
 import type { MilestoneState } from '../utils/milestones'
 
@@ -883,6 +884,15 @@ export function useGameLoop() {
     resetCounting()
   }
 
+  /** Top up the bankroll at the table. The milestone baseline moves with it: a buy-in is not a
+   *  shoe that "was good to you". */
+  function buyIn(amount: number): boolean {
+    if (!store.buyIn(amount)) return false
+    milestones = { ...milestones, bankrollAtShuffle: milestones.bankrollAtShuffle + amount }
+    pushAnnouncement(`Bought in for ${formatCents(amount)}`)
+    return true
+  }
+
   function setExposeMuckedHole(enabled: boolean): void {
     store.setExposeMuckedHole(enabled)
     if (game) game.exposeHoleAtCleanup = enabled
@@ -891,6 +901,6 @@ export function useGameLoop() {
   return {
     phase, dealerRow, spotsView, announcements, liveText, outcomeLive, queueIdle, trayFill,
     canAct, legalActions, heroSpotId, inPlay, hasGame, heroTurn, lastDecision, shuffleDue, bustedOut,
-    startSession, restoreSession, beginRound, act, heroInsurance, endSession, setExposeMuckedHole
+    startSession, restoreSession, beginRound, act, heroInsurance, endSession, setExposeMuckedHole, buyIn
   }
 }
