@@ -109,7 +109,15 @@ export interface SessionStats {
   totalReturned: number
   sideBetNet: number
   insuranceNet: number
+  /** Cents added by buy-ins after the session's opening bankroll. Not winnings. */
+  boughtIn: number
   startedAt: number
+}
+
+/** A top-up taken at the table: `afterRound` is the last round played before it (0 = none). */
+export interface BuyIn {
+  afterRound: number
+  amount: number
 }
 
 /** The in-flight round's presentation trail — persisted beside the snapshot so a mid-round
@@ -152,7 +160,7 @@ function heroInputFrom(v: unknown): HeroInput | null {
 function freshStats(): SessionStats {
   return {
     roundsPlayed: 0, handsWon: 0, handsLost: 0, handsPushed: 0, blackjacks: 0,
-    totalWagered: 0, totalReturned: 0, sideBetNet: 0, insuranceNet: 0, startedAt: Date.now()
+    totalWagered: 0, totalReturned: 0, sideBetNet: 0, insuranceNet: 0, boughtIn: 0, startedAt: Date.now()
   }
 }
 
@@ -252,6 +260,8 @@ let crossTabListener: ((e: StorageEvent) => void) | null = null
 export const useBlackjackStore = defineStore('blackjack', () => {
   const settings = ref<SessionSettings | null>(null)
   const bankroll = ref(0)
+  /** Buy-ins this session, oldest first — the bankroll curve needs them to stay honest. */
+  const buyIns = ref<BuyIn[]>([])
   const session = ref<SessionStats>(freshStats())
   const history = ref<RoundRecord[]>([])
   const botStates = ref<Partial<Record<PersonaId, { bet: number, last: 'win' | 'lose' | 'push' | null }>>>({})
@@ -430,12 +440,30 @@ export const useBlackjackStore = defineStore('blackjack', () => {
     bankroll.value = startingBankroll
     session.value = freshStats()
     history.value = []
+    buyIns.value = []
     botStates.value = Object.fromEntries(s.botIds.map(id => [id, { bet: s.rules.minBet, last: null }]))
     roundSnapshot.value = null
     roundTrail.value = null
     pendingInput.value = null
     sessionActive.value = true
     persist()
+  }
+
+  /** The buy-ins a table offers, in cents. */
+  const BUY_IN_AMOUNTS = [20_000, 50_000, 100_000] as const
+
+  /**
+   * Add chips mid-session. This is the one way money enters outside a settlement: it is recorded
+   * apart from winnings (session.boughtIn, buyIns) so results and the bankroll curve do not count
+   * a top-up as a win.
+   */
+  function buyIn(amount: number): boolean {
+    if (!sessionActive.value || !Number.isSafeInteger(amount) || amount <= 0) return false
+    bankroll.value += amount
+    session.value.boughtIn += amount
+    buyIns.value = [...buyIns.value, { afterRound: session.value.roundsPlayed, amount }]
+    persist()
+    return true
   }
 
   /** Settlement bookkeeping — the ONLY way money moves (Architecture Notes). */
@@ -485,6 +513,7 @@ export const useBlackjackStore = defineStore('blackjack', () => {
         bankroll: bankroll.value,
         session: session.value,
         history: history.value,
+        buyIns: buyIns.value,
         botStates: botStates.value,
         roundSnapshot: roundSnapshot.value,
         roundTrail: roundTrail.value,
@@ -531,6 +560,10 @@ export const useBlackjackStore = defineStore('blackjack', () => {
       }
       session.value = stats
       history.value = (data.history as unknown[]).filter(isRoundRecord).slice(-HISTORY_CAP)
+      buyIns.value = (Array.isArray(data.buyIns) ? data.buyIns as unknown[] : [])
+        .filter((b): b is BuyIn => isObject(b)
+          && Number.isSafeInteger(b.afterRound) && (b.afterRound as number) >= 0
+          && Number.isSafeInteger(b.amount) && (b.amount as number) > 0)
       // one well-formed state per seated bot, inside the table limits — beginRound refuses a bet
       // outside them, which would strand the Deal button
       const bots: typeof botStates.value = {}
@@ -575,6 +608,7 @@ export const useBlackjackStore = defineStore('blackjack', () => {
     bankroll.value = 0
     session.value = freshStats()
     history.value = []
+    buyIns.value = []
     botStates.value = {}
     roundSnapshot.value = null
     roundTrail.value = null
@@ -589,7 +623,7 @@ export const useBlackjackStore = defineStore('blackjack', () => {
   }
 
   return {
-    settings, bankroll, session, history, botStates, roundSnapshot, roundTrail,
+    settings, bankroll, session, history, buyIns, buyIn, BUY_IN_AMOUNTS, botStates, roundSnapshot, roundTrail,
     sessionActive, storageAvailable, crossTabConflict, busted, pendingInput, savePendingInput,
     training, countState,
     initSession, applyNet, recordRound, saveSnapshot, persist, restore, clearAll,

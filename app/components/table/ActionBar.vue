@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { Action } from '~/utils/engine/hand'
 import type { RuleSet } from '~/utils/engine/rules'
 import type { SideBetKind } from '~/utils/engine/round'
@@ -50,6 +50,7 @@ const committed = computed(() =>
 
 function addChip(value: number): void {
   if (committed.value + value > props.bankroll) return
+  trimmedNotice.value = ''
   if (target.value === 'main') {
     if (mainBet.value + value > props.rules.maxBet) return
     mainBet.value += value
@@ -61,6 +62,7 @@ function addChip(value: number): void {
 }
 
 function clearBets(): void {
+  trimmedNotice.value = ''
   mainBet.value = 0
   sideStakes.value = {}
   target.value = 'main'
@@ -82,6 +84,51 @@ function rebet(): void {
   mainBet.value = main
   sideStakes.value = side
 }
+
+/**
+ * A bet can never stand above the bankroll. Chips refuse to go over it, but the bankroll also
+ * moves underneath a bet that is already down — the last round's wager stays on the layout, and a
+ * loss can leave it larger than what is left. That used to disable Deal and leave the player to
+ * work out why; the bet is now cut to fit, and the bar says it did.
+ */
+const trimmedNotice = ref('')
+watch([() => props.bankroll, committed], () => {
+  if (committed.value <= props.bankroll) return
+  const main = Math.min(mainBet.value, Math.max(0, props.bankroll))
+  let total = main
+  const side: Partial<Record<SideBetKind, number>> = {}
+  for (const [kind, stake] of Object.entries(sideStakes.value) as Array<[SideBetKind, number | undefined]>) {
+    if (stake && stake <= main && total + stake <= props.bankroll) {
+      side[kind] = stake
+      total += stake
+    }
+  }
+  mainBet.value = main
+  sideStakes.value = side
+  // below the table minimum there is no bet left to describe — the line above says to buy in
+  trimmedNotice.value = props.bankroll < props.rules.minBet
+    ? ''
+    : `Bet reduced to ${formatCents(total)} — you cannot bet more than your ${formatCents(props.bankroll)} bankroll`
+}, { immediate: true, flush: 'sync' })
+// a win or a buy-in makes the notice stale
+watch(() => props.bankroll, (now, before) => {
+  if (now > before) trimmedNotice.value = ''
+})
+
+const chipsBlockedByBankroll = computed(() =>
+  CHIP_VALUES.some(v => v <= props.rules.maxBet && committed.value + v > props.bankroll))
+
+/** Why Deal is not available, in the player's terms — or '' when it is, or when the table is
+ *  simply mid-presentation and will free itself. */
+const dealReason = computed(() => {
+  if (!props.canDeal) return ''
+  if (props.bankroll < props.rules.minBet) {
+    return `Your ${formatCents(props.bankroll)} bankroll is below the ${formatCents(props.rules.minBet)} table minimum — buy in to keep playing`
+  }
+  if (mainBet.value === 0) return `Add chips to bet — the table minimum is ${formatCents(props.rules.minBet)}`
+  if (mainBet.value < props.rules.minBet) return `Table minimum is ${formatCents(props.rules.minBet)} — add more chips to deal`
+  return ''
+})
 
 /** A double-click's second click must not start a second round. */
 const dealCooldown = ref(false)
@@ -190,18 +237,28 @@ defineExpose({ mainBet, sideStakes, addChip, clearBets, rebet, deal })
           Deal <kbd class="ml-1 text-[10px] opacity-70">Space</kbd>
         </UButton>
       </div>
+      <!-- one line that always says why a bet or the Deal button is held back -->
       <p
-        v-if="mainBet > 0 && mainBet < rules.minBet"
-        class="text-xs text-amber-400"
+        v-if="dealReason"
+        class="text-center text-xs text-amber-400"
+        data-testid="deal-reason"
       >
-        Table minimum is ${{ rules.minBet / 100 }}
+        {{ dealReason }}
       </p>
       <p
-        v-if="committed > bankroll"
-        class="text-xs text-amber-400"
+        v-if="trimmedNotice"
+        class="text-center text-xs text-amber-400"
+        role="status"
         data-testid="bankroll-hint"
       >
-        That's more than your {{ formatCents(bankroll) }} bankroll — clear some chips
+        {{ trimmedNotice }}
+      </p>
+      <p
+        v-else-if="chipsBlockedByBankroll && bankroll >= rules.minBet"
+        class="text-center text-xs text-neutral-400"
+        data-testid="chip-limit"
+      >
+        Greyed-out chips would take the bet past your {{ formatCents(bankroll) }} bankroll
       </p>
     </template>
 

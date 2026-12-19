@@ -96,6 +96,16 @@ describe('analysis helpers', () => {
     expect(bankrollSeries(ROUNDS, 49_400)).toEqual([50_000, 47_000, 49_400])
   })
 
+  it('bankrollSeries takes a buy-in back out, so earlier points are not a buy-in too high', () => {
+    // $200 bought in after the first round: it belongs to every later point and to none before
+    const after = ROUNDS[0]!.round
+    expect(bankrollSeries(ROUNDS, 69_400, [{ afterRound: after, amount: 20_000 }]))
+      .toEqual([50_000, 67_000, 69_400])
+    // bought in after the last round played: only "now" carries it
+    expect(bankrollSeries(ROUNDS, 69_400, [{ afterRound: ROUNDS[1]!.round, amount: 20_000 }]))
+      .toEqual([50_000, 47_000, 69_400])
+  })
+
   it('botPnl aggregates non-hero spots by persona', () => {
     expect(botPnl(ROUNDS)).toEqual([{ id: 'bea', net: 1000 }])
   })

@@ -32,7 +32,7 @@ const bots = computed(() => botPnl(store.history).map(b => ({
   ...b, name: PERSONAS.find(p => p.id === b.id)?.name ?? b.id
 })))
 
-const series = computed(() => bankrollSeries(store.history, store.bankroll))
+const series = computed(() => bankrollSeries(store.history, store.bankroll, store.buyIns))
 const sparkPoints = computed(() => {
   const s = series.value
   if (s.length < 2) return ''
