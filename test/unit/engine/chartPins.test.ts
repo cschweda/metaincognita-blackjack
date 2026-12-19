@@ -78,16 +78,26 @@ const TWO_DECK_BOOK: Record<string, string> = {
 }
 
 const KNOWN_DIVERGENCES: Record<number, string[]> = {
-  // A2 v 5: model hits (+0.1334) over double (+0.1260). Sources: (1) Wizard of Odds
-  // basic-strategy-hands Q&A, "in an infinite-deck game you should hit A2 vs 5"; (2) direct EV
-  // computation. Published 4-8 deck charts double; the delta (~0.007) is below model resolution.
-  // 2D: A2 v 5 lands on the book here (the removal effect is bigger at two decks), so only the
-  // 15 v 10 near-tie remains.
+  // A2 v 5 was recorded here at 4, 6 and 8 decks until 2026-12: the soft rows removed only the
+  // upcard, and the model hit where every published shoe chart doubles. A two-card soft row names
+  // both its cards, so it now removes them (contextForHand), and the cell lands on the book at 4
+  // and 6 decks, and at 8 decks H17.
+  //
+  // Each remaining entry was checked against an exact card-by-card calculation (every draw
+  // removed from the shoe, player and dealer), 2026-12-19:
+  //   8D soft:13v5 — exact: double +0.13636, hit +0.13633. A tie to four places; the model hits
+  //                  by 0.0009. The book doubles.
+  //   2D soft:14v4 — exact: hit +0.0852, double +0.0839 (S17). The model doubles by 0.0004.
+  //                  Under H17 the exact play IS double, so only the S17 table misses.
+  //   2D soft:17v2 — exact: hit +0.0032, double +0.0026. The model doubles by 0.0005.
+  // All three are below what top-of-hand removal resolves, and the Learn chart names them under
+  // the tables they affect. The two 2D entries are new with the soft-row removal; no preset
+  // deals two decks.
   // 2D: hard 9 v 2 — the published two-deck book doubles, the model hits. Delete this entry when
   // the model reaches it; do not "fix" it by editing TWO_DECK_BOOK.
-  2: ['hard:15v10', 'hard:9v2'],
-  4: ['soft:13v5'],
-  6: ['soft:13v5'],
+  2: ['hard:15v10', 'hard:9v2', 'soft:14v4', 'soft:17v2'],
+  4: [],
+  6: [],
   8: ['soft:13v5']
   // 2D hard:15v10 — model hits (-0.497529) over surrender (-0.500000), a margin of 0.00247.
   // Published 2-deck S17 LS charts surrender. Below what a top-of-hand removal model resolves,
@@ -152,7 +162,10 @@ describe('single-deck spot checks (model-consistent cells only)', () => {
   // Round four: the removal-aware model reaches single-deck book plays the infinite-deck model
   // could not. Each cell below is the published single-deck (H17) play.
   it('reaches single-deck-only plays', () => {
-    expect(chart.soft[19]![5], 'A,8 v 5 doubles at one deck H17').toBe('Ds')
+    expect(chart.soft[19]![6], 'A,8 v 6 doubles at one deck').toBe('Ds')
+    expect(chart.soft[19]![5], 'A,8 v 5 stands at one deck (see deckAwareEV.test)').toBe('S')
+    expect(chart.soft[13]![4], 'A,2 v 4 doubles at one deck').toBe('D')
+    expect(chart.soft[17]![2], 'A,6 v 2 doubles at one deck').toBe('D')
     expect(chart.hard[9]![2], 'hard 9 v 2 doubles at one deck').toBe('D')
     expect(chart.soft[13]![5], 'A,2 v 5 doubles at one deck').toBe('D')
     expect(chart.pairs[6]![2], '6,6 v 2 splits at one deck').toBe('P')

@@ -83,9 +83,18 @@ export function evalContext(
  *
  * A **pair row** legitimately knows the player holds two of a rank, and pricing it that way is
  * what lets the model reach single-deck book plays a total-dependent read cannot (6,6 v 2 splits,
- * 4,4 v 5 doubles). Every other row knows only a total, so it removes the upcard alone. The two
- * answers can differ for the same total at one deck — that is composition-dependent play, it is
- * intentional, and the chart says so under itself.
+ * 4,4 v 5 doubles). A **two-card soft row** knows its cards just as surely — "A,2" is an ace and
+ * a deuce and nothing else — so it removes both (`softKicker`). Without that, A,2 v 5 was a hit
+ * in every shoe game, where the book doubles, and the one-deck chart missed A,2 v 4, A,3 v 4 and
+ * A,6 v 2. Measured across 1/2/4/6/8 decks, S17 and H17, against an exact card-by-card
+ * calculation (2026-12): every cell that moved landed on the exact play except two near-ties at
+ * two decks, and A,2 v 5 at eight decks S17 stays a hit by 0.0009 where the exact margin for
+ * doubling is 0.00003. All three are recorded in chartPins.test.
+ *
+ * Every other row knows only a total — a hard 9 may be 4,5 or 3,6 or 2,7, and a soft hand of
+ * three or more cards may be anything — so it removes the upcard alone. The answers can differ
+ * for the same total at one deck; that is composition-dependent play, it is intentional, and the
+ * chart says so under itself.
  *
  * `pair` must be decided by WHAT THE PLAYER HOLDS, never by whether Split happens to be legal.
  * Keying it off legality graded the same two cards against two different shoes depending on the
@@ -93,9 +102,19 @@ export function evalContext(
  * (round-four review — the first cut of this refactor still had it).
  */
 export function contextForHand(
-  rules: RuleSet, up: Bucket, pair: Bucket | null
+  rules: RuleSet, up: Bucket, pair: Bucket | null, softKicker: Bucket | null = null
 ): EvalContext {
-  return pair === null ? evalContext(rules, up) : evalContext(rules, up, [pair, pair])
+  if (pair !== null) return evalContext(rules, up, [pair, pair])
+  if (softKicker !== null) return evalContext(rules, up, [11, softKicker])
+  return evalContext(rules, up)
+}
+
+/** The card beside the ace in a two-card soft hand (A,2 … A,9), else null. */
+export function softKickerOf(
+  hand: { total: number, soft: boolean, twoCards: boolean, pair: Bucket | null }
+): Bucket | null {
+  if (!hand.soft || !hand.twoCards || hand.pair !== null) return null
+  return hand.total >= 13 && hand.total <= 20 ? (hand.total - 11) as Bucket : null
 }
 
 export interface DealerDist {
@@ -492,7 +511,7 @@ export interface BookHand {
  * table. It resolves the governing composition through `contextForHand` and then prices it once.
  */
 export function bookPlay(rules: RuleSet, up: Bucket, hand: BookHand): Recommendation {
-  const ctx = contextForHand(rules, up, hand.pair)
+  const ctx = contextForHand(rules, up, hand.pair, softKickerOf(hand))
   if (hand.pair !== null) {
     return bestActionFull(
       { pair: hand.pair, total: hand.total, soft: hand.soft }, ctx,

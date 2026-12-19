@@ -80,7 +80,32 @@ describe('the generated chart now depends on the deck count', () => {
     const chart = generateChart(PRESETS.SINGLE_DECK_65!)
     expect(chart.hard[9]![2], 'hard 9 v 2 doubles at one deck').toBe('D')
     expect(chart.pairs[6]![2], '6,6 v 2 splits at one deck').toBe('P')
-    expect(chart.soft[19]![5], 'A,8 v 5 doubles at one deck H17').toBe('Ds')
+    // A,8 doubles against a 6 at one deck and stands against a 5. This asserted Ds v 5 as the
+    // published play until 2026-12. An exact card-by-card calculation at one deck H17 has stand
+    // +0.4593 over double +0.4524 against the 5, and double +0.4665 over stand +0.4470 against
+    // the 6.
+    expect(chart.soft[19]![6], 'A,8 v 6 doubles at one deck').toBe('Ds')
+    expect(chart.soft[19]![5], 'A,8 v 5 stands at one deck').toBe('S')
+  })
+
+  it('two-card soft rows price the ace and its kicker out of the shoe', () => {
+    // "A,2" names both cards, exactly as a pair row does, so the row may remove them. Removing
+    // only the upcard left A,2 v 5 a hit in every shoe game (the book doubles) and missed the
+    // single-deck doubles on A,2 v 4, A,3 v 4 and A,6 v 2.
+    // (Eight decks S17 is still a hit here: exactly, double leads by 0.00003 — see chartPins.)
+    for (const decks of [4, 6] as const) {
+      for (const h17 of [false, true]) {
+        const r = cloneRules(PRESETS.VEGAS_STRIP_6D!)
+        r.decks = decks
+        r.dealerHitsSoft17 = h17
+        expect(generateChart(r).soft[13]![5], `A,2 v 5 at ${decks} decks`).toBe('D')
+        expect(generateChart(r).soft[13]![4], `A,2 v 4 at ${decks} decks`).toBe('H')
+      }
+    }
+    const one = generateChart(PRESETS.SINGLE_DECK_65!)
+    expect(one.soft[13]![4], 'A,2 v 4 at one deck').toBe('D')
+    expect(one.soft[14]![4], 'A,3 v 4 at one deck').toBe('D')
+    expect(one.soft[17]![2], 'A,6 v 2 at one deck').toBe('D')
   })
 
   it('pair cells price the pair itself out of the shoe', () => {

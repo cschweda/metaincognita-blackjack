@@ -132,13 +132,15 @@ describe('deviation boundaries and scope', () => {
     expect(deviationFor({ total: 16, soft: false, pair: null }, 10, 2)?.id).toBe('16vT-stand')
   })
 
-  it('with surrender legal, stand deviations need the composite index — surrender stays best below it', () => {
+  it('with surrender legal, no stand deviation fires — surrender stays best at every count', () => {
     const s16 = { total: 16, soft: false, pair: null }
-    expect(deviationFor(s16, 10, 1, pool, true)).toBeNull() // surrender (−0.50) still beats standing
-    expect(deviationFor(s16, 10, 4, pool, true)?.id).toBe('16vT-stand')
-    expect(deviationFor(s16, 9, 4.5, pool, true)).toBeNull()
-    expect(deviationFor(s16, 9, 5, pool, true)?.id).toBe('16v9-stand')
-    // 15vT: standing never overtakes surrender at practical counts — book (Fab 4) surrenders at TC ≥ 0
+    for (const tc of [1, 4, 5, 8, 12]) {
+      expect(deviationFor(s16, 10, tc, pool, true), `16 v T at ${tc}`).toBeNull()
+      expect(deviationFor(s16, 9, tc, pool, true), `16 v 9 at ${tc}`).toBeNull()
+    }
+    // without surrender on the table the stand-versus-hit indices apply as published
+    expect(deviationFor(s16, 10, 0, pool, false)?.id).toBe('16vT-stand')
+    expect(deviationFor(s16, 9, 5, pool, false)?.id).toBe('16v9-stand')
     const s15 = { total: 15, soft: false, pair: null }
     expect(deviationFor(s15, 10, 5, pool, true)).toBeNull()
   })
@@ -150,7 +152,8 @@ describe('deviation boundaries and scope', () => {
     const d16vT = ILLUSTRIOUS_18.find(d => d.id === '16vT-stand')!
     expect(deviationActive(d16vT, 1)).toBe(true)
     expect(deviationActive(d16vT, 1, true)).toBe(false)
-    expect(deviationActive(d16vT, 4, true)).toBe(true)
+    expect(deviationActive(d16vT, 4, true)).toBe(false)
+    expect(deviationActive(d16vT, 40, true)).toBe(false)
   })
 })
 

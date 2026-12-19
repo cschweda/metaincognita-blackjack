@@ -110,10 +110,25 @@ describe('adviseHand — deviation scope vs surrender and pairs', () => {
     expect(rec.deviation).toBeNull()
   })
 
-  it('stands 16vT once the count clears the with-surrender composite index (+4)', () => {
+  it('never stands 16 v T or 16 v 9 while surrender is on the table, however high the count', () => {
+    // Standing does not catch surrender as the count rises — it falls away from it (more tens
+    // means more pat dealer twenties): 16 v T stands at about −0.54 at TC 0 and −0.56 at +4,
+    // against a flat −0.50. The table used to switch to Stand at +4 / +5 and grade the surrender
+    // as a mistake, at exactly the counts where the biggest bets are out.
+    for (const [up, tc] of [[10, 4], [10, 8], [9, 5], [9, 9]] as const) {
+      const rec = adviseHand(
+        { cards: [c(10), c(6, 'hearts')], fromSplit: false },
+        c(up, 'clubs'), MA, tc, true, ['hit', 'stand', 'double', 'surrender']
+      )
+      expect(rec.action, `16 v ${up} at TC ${tc}`).toBe('surrender')
+      expect(rec.deviation).toBeNull()
+    }
+  })
+
+  it('still stands 16 v T on the count once surrender is gone (a three-card 16)', () => {
     const rec = adviseHand(
-      { cards: [c(10), c(6, 'hearts')], fromSplit: false },
-      c(10, 'clubs'), MA, 4, true, ['hit', 'stand', 'double', 'surrender']
+      { cards: [c(5), c(5, 'hearts'), c(6)], fromSplit: false },
+      c(10, 'clubs'), MA, 4, true, ['hit', 'stand']
     )
     expect(rec.action).toBe('stand')
     expect(rec.deviation?.id).toBe('16vT-stand')
@@ -372,11 +387,13 @@ describe('liveDeviations — the deviations that are real under a rule set', () 
     liveDeviations(rules).find(d => d.dev.id === id)?.threshold
 
   it('uses the surrender-adjusted index where late surrender is on the table', () => {
-    // The Learn page printed "Stand 16 vs T — TC ≥ 0" on late-surrender presets while the advisor
-    // graded against +4 (below that the book surrenders), and listed "Stand 15 vs T — TC ≥ 4"
-    // where the advisor never stands at all.
+    // Judged for the opening two-card hand, where surrender is on offer: the stand-on-16 and
+    // stand-on-15 indices are stand-versus-HIT numbers, and standing never beats surrender, so a
+    // late-surrender table lists none of them.
     expect(thresholdOf(VEGAS, '16vT-stand')).toEqual({ kind: 'min', value: 0 })
-    expect(thresholdOf(MA, '16vT-stand')).toEqual({ kind: 'min', value: 4 })
+    expect(ids(MA)).not.toContain('16vT-stand')
+    expect(ids(MA)).not.toContain('16v9-stand')
+    expect(ids(VEGAS)).toContain('16v9-stand')
     expect(ids(VEGAS)).toContain('15vT-stand')
     expect(ids(MA)).not.toContain('15vT-stand')
   })

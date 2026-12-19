@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { BetRamp, SimResult, TcFrequencies } from '~/utils/betRamp'
-import { DEFAULT_RAMP, rampStats, simulateTrajectories, tcFrequencies } from '~/utils/betRamp'
+import {
+  DEFAULT_RAMP, FREQ_ROUNDS, FREQ_ROUNDS_MAIN_THREAD, rampStats, simulateTrajectories, tcFrequencies
+} from '~/utils/betRamp'
 import { modelledEdge } from '~/utils/engine/basicStrategy'
 import { PRESETS } from '~/utils/engine/rules'
 import { randomSeed } from '~/utils/engine/rng'
@@ -64,9 +66,10 @@ function saveRamp(): void {
 
 // ── TC frequencies: measured by an engine pass, cached per preset ──────────────
 
-const FREQ_ROUNDS = 2000
 const FREQ_SEED = 20260612 // fixed → the measured table is reproducible
-const freqCache = new Map<string, TcFrequencies>()
+/** Rounds behind the table on screen — fewer when the pass had to run on the main thread. */
+const freqRounds = ref(FREQ_ROUNDS)
+const freqCache = new Map<string, { freqs: TcFrequencies, rounds: number }>()
 const freqs = ref<TcFrequencies | null>(null)
 const measuring = ref(false)
 
@@ -80,9 +83,10 @@ function handleWorkerMessage(e: MessageEvent): void {
   const msg = e.data
   if (msg.type === 'freqs' && typeof msg.key === 'string') {
     // the reply names its own preset — a slow answer can never poison another key's cache
-    freqCache.set(msg.key, msg.freqs)
+    freqCache.set(msg.key, { freqs: msg.freqs, rounds: FREQ_ROUNDS })
     if (msg.key === presetKey.value) {
       freqs.value = msg.freqs
+      freqRounds.value = FREQ_ROUNDS
       measuring.value = false
     }
     if (pendingFreqKey === msg.key) pendingFreqKey = null
@@ -135,7 +139,8 @@ function requestFreqs(): void {
   const key = presetKey.value
   const cached = freqCache.get(key)
   if (cached) {
-    freqs.value = cached
+    freqs.value = cached.freqs
+    freqRounds.value = cached.rounds
     measuring.value = false
     return
   }
@@ -145,12 +150,14 @@ function requestFreqs(): void {
   const w = ensureWorker()
   if (w) {
     pendingFreqKey = key
+    freqRounds.value = FREQ_ROUNDS
     w.postMessage({ type: 'freqs', key, rules: rules.value, rounds: FREQ_ROUNDS, seed: FREQ_SEED })
   } else {
-    // no Worker (tests, exotic browsers): compute on the main thread
-    const measured = tcFrequencies(rules.value, FREQ_ROUNDS, FREQ_SEED)
-    freqCache.set(key, measured)
+    // no Worker (tests, exotic browsers): compute on the main thread, with a shorter pass
+    const measured = tcFrequencies(rules.value, FREQ_ROUNDS_MAIN_THREAD, FREQ_SEED)
+    freqCache.set(key, { freqs: measured, rounds: FREQ_ROUNDS_MAIN_THREAD })
     freqs.value = measured
+    freqRounds.value = FREQ_ROUNDS_MAIN_THREAD
     measuring.value = false
   }
 }
@@ -340,7 +347,7 @@ onBeforeUnmount(() => {
     <RampStatsPanel
       :stats="stats"
       :measuring="measuring"
-      :freq-rounds="FREQ_ROUNDS"
+      :freq-rounds="freqRounds"
       :rounds-per-hour="ramp.roundsPerHour"
     />
 

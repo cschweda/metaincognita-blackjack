@@ -38,6 +38,8 @@ export interface SpotView {
   hands: HandView[]
   activeHandIndex: number
   sideResults: Array<{ name: string, label: string, net: number }>
+  /** Side wagers placed at this spot this round — shown on the felt until each one settles. */
+  sideStakes?: Partial<Record<SideBetKind, number>>
   quip: string | null
 }
 
@@ -232,7 +234,10 @@ function applyEvent(e: GameEvent): void {
       break
     }
     case 'announce':
-      pushAnnouncement(e.text)
+      // A hit announces its bare total ("20"). That is spoken, but it stays off the dealer's strip:
+      // beside the dealer's own total a lone number reads as the dealer's, whoever drew the card.
+      if (/^\d+$/.test(e.text)) liveText.value = e.text
+      else pushAnnouncement(e.text)
       break
     case 'peek-result':
       pushAnnouncement(e.blackjack ? 'Dealer has blackjack' : 'Dealer checks… no blackjack')
@@ -744,6 +749,7 @@ export function useGameLoop() {
       })),
       activeHandIndex: spot.activeHandIndex,
       sideResults: spot.sideBetResults.map(r => ({ name: r.name, label: r.label, net: r.net })),
+      sideStakes: { ...spot.sideBets },
       quip: null
     }))
     queueIdle.value = true
@@ -773,6 +779,7 @@ export function useGameLoop() {
       hands: [{ cards: [], bet: b.mainBet, doubled: false, fromSplit: false, outcome: null, net: 0 }],
       activeHandIndex: 0,
       sideResults: [],
+      sideStakes: { ...(b.sideBets ?? {}) },
       quip: null
     }))
     pushAnnouncement('Bets down — cards out')

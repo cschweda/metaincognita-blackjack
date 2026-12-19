@@ -98,7 +98,9 @@ const n0Text = computed(() => {
     </div>
     <p class="text-[10px] text-neutral-400">
       Model, not measurement: edge(TC) ≈ −house edge + 0.5% × TC, per-round variance ≈ 1.33 × bet².
-      TC frequencies are measured by auto-playing this table at basic strategy. Ruin is the
+      TC frequencies are measured by auto-playing this table at basic strategy for
+      {{ freqRounds.toLocaleString() }} rounds, which leaves the dollar figures good to about
+      {{ freqRounds >= 300000 ? '±5%' : '±20%' }}. Ruin is the
       classic unit-normalized closed form — the simulator below is the reality check.
     </p>
   </section>

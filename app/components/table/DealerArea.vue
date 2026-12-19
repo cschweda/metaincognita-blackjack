@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { ShownCard } from '~/composables/useGameLoop'
+import { RANK_DISPLAY, pointValue } from '~/utils/engine/cards'
+import { handTotal, isBlackjack } from '~/utils/engine/hand'
 
 const props = defineProps<{
   cards: ShownCard[]
@@ -11,6 +13,24 @@ const props = defineProps<{
   announcement: string
   liveText: string
 }>()
+
+/**
+ * What the dealer is holding, as far as the felt shows it. Every player hand carries its total;
+ * the dealer's was readable only from the cards or, afterwards, from the coach's sentence. While
+ * the hole card is down this names the upcard alone — never a total the player cannot see.
+ */
+const totalText = computed(() => {
+  const shown = props.cards.filter(c => c.faceUp).map(c => c.card)
+  if (shown.length === 0) return ''
+  if (shown.length < props.cards.length || shown.length === 1) {
+    const up = shown[0]!
+    return `Shows ${up.rank === 14 ? 'A' : pointValue(up.rank) === 10 ? '10' : RANK_DISPLAY[up.rank]}`
+  }
+  if (isBlackjack(shown, false)) return 'Dealer blackjack'
+  const t = handTotal(shown)
+  if (t.total > 21) return `Dealer ${t.total} — bust`
+  return `Dealer ${t.soft ? 'soft ' : ''}${t.total}`
+})
 
 const trayPct = computed(() => Math.round(Math.min(1, Math.max(0, props.trayFill)) * 100))
 </script>
@@ -47,9 +67,22 @@ const trayPct = computed(() => Math.round(Math.min(1, Math.max(0, props.trayFill
           size="md"
         />
       </div>
-      <p class="min-h-5 text-sm text-[var(--accent-cream)]/90">
-        {{ announcement }}
-      </p>
+      <!-- on a dark plate: this line sits where the felt's lettering runs, and bare text on top
+           of "DEALER STANDS ON ALL 17s" was unreadable in both directions -->
+      <div class="flex min-h-6 items-center gap-2 text-sm">
+        <span
+          v-if="totalText"
+          class="whitespace-nowrap rounded bg-neutral-950/75 px-1.5 py-0.5 font-semibold text-[var(--accent-cream)]"
+          data-testid="dealer-total"
+        >{{ totalText }}</span>
+        <p
+          v-if="announcement"
+          class="rounded bg-neutral-950/75 px-1.5 py-0.5 text-[var(--accent-cream)]/90"
+          data-testid="dealer-announcement"
+        >
+          {{ announcement }}
+        </p>
+      </div>
       <p
         class="sr-only"
         role="status"

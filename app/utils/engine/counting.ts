@@ -51,10 +51,10 @@ export interface Deviation {
    *  stands (published convention: the index is the count at/above which you take the
    *  book-positive action). */
   maxTrueCount?: number
-  /** Composite index when late surrender is legal for the hand: the classic index measures
-   *  stand-vs-hit, but with surrender available the stand play competes with surrender's
-   *  fixed −0.50 EV and overtakes it several counts later. Infinity → never stand while
-   *  surrender is on the table. */
+  /** The index when late surrender is legal for the hand. The classic index measures
+   *  stand-vs-hit, but with surrender available the stand play has to beat surrender's fixed
+   *  −0.50 instead. Infinity → never stand while surrender is on the table, which is the case
+   *  for every stand play here: see the note on ILLUSTRIOUS_18. */
   lsMinTrueCount?: number
   total: number
   soft: boolean
@@ -66,9 +66,15 @@ export interface Deviation {
 /** Illustrious 18 (Don Schlesinger), Hi-Lo, multi-deck ordering. Advanced mode only (spec §6). */
 export const ILLUSTRIOUS_18: Deviation[] = [
   { id: 'insurance', description: 'Take insurance', minTrueCount: 3, total: 0, soft: false, pair: null, up: 11, play: 'take-insurance' },
-  // With LS legal the book play is surrender (−0.50): stand 16vT (≈ −0.54 at TC 0, rising
-  // ≈ +0.01/TC) only crosses −0.50 near +4; stand 15vT stays below −0.50 at practical counts.
-  { id: '16vT-stand', description: 'Stand 16 vs T', minTrueCount: 0, lsMinTrueCount: 4, total: 16, soft: false, pair: null, up: 10, play: 'stand' },
+  // With LS legal the book play is surrender (−0.50), and standing never catches it. A richer
+  // shoe does not help the stand: more tens means more pat dealer twenties, so the dealer's bust
+  // rate with a ten or nine up FALLS as the count rises. Stand 16 v T is about −0.54 at TC 0,
+  // −0.56 at +4 and −0.58 at +8 (fixed-composition calculation, and a real-shoe simulation agrees
+  // within its error). The stand index is 0 only because HITTING gets worse faster.
+  // These carried +4 and +5 until 2026-12, on a comment that said the stand EV rose a point per
+  // count — the sign was wrong, and the table told counters to stand instead of surrender at
+  // exactly the counts where their biggest bets were out.
+  { id: '16vT-stand', description: 'Stand 16 vs T', minTrueCount: 0, lsMinTrueCount: Number.POSITIVE_INFINITY, total: 16, soft: false, pair: null, up: 10, play: 'stand' },
   { id: '15vT-stand', description: 'Stand 15 vs T', minTrueCount: 4, lsMinTrueCount: Number.POSITIVE_INFINITY, total: 15, soft: false, pair: null, up: 10, play: 'stand' },
   { id: 'TTv5-split', description: 'Split T,T vs 5', minTrueCount: 5, total: 20, soft: false, pair: 10, up: 5, play: 'split' },
   { id: 'TTv6-split', description: 'Split T,T vs 6', minTrueCount: 4, total: 20, soft: false, pair: 10, up: 6, play: 'split' },
@@ -79,7 +85,7 @@ export const ILLUSTRIOUS_18: Deviation[] = [
   { id: '9v2-double', description: 'Double 9 vs 2', minTrueCount: 1, total: 9, soft: false, pair: null, up: 2, play: 'double' },
   { id: '10vA-double', description: 'Double 10 vs A', minTrueCount: 4, total: 10, soft: false, pair: null, up: 11, play: 'double' },
   { id: '9v7-double', description: 'Double 9 vs 7', minTrueCount: 3, total: 9, soft: false, pair: null, up: 7, play: 'double' },
-  { id: '16v9-stand', description: 'Stand 16 vs 9', minTrueCount: 5, lsMinTrueCount: 5, total: 16, soft: false, pair: null, up: 9, play: 'stand' },
+  { id: '16v9-stand', description: 'Stand 16 vs 9', minTrueCount: 5, lsMinTrueCount: Number.POSITIVE_INFINITY, total: 16, soft: false, pair: null, up: 9, play: 'stand' },
   { id: '13v2-hit', description: 'Hit 13 vs 2 in negative counts', maxTrueCount: -1, total: 13, soft: false, pair: null, up: 2, play: 'hit' },
   { id: '12v4-hit', description: 'Hit 12 vs 4 in negative counts', maxTrueCount: 0, total: 12, soft: false, pair: null, up: 4, play: 'hit' },
   { id: '12v5-hit', description: 'Hit 12 vs 5 in negative counts', maxTrueCount: -2, total: 12, soft: false, pair: null, up: 5, play: 'hit' },

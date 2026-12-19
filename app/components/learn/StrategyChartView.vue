@@ -143,14 +143,23 @@ function codeAt(grid: unknown, row: number, up: Bucket): ChartCode {
       data-testid="chart-model-note"
     >
       Generated from this table's rules by the EV engine: draw probabilities come from a
-      {{ rules.decks }}-deck shoe with the dealer's upcard removed — and, on pair rows, your pair
-      too. It is a <strong class="text-neutral-200">total-dependent</strong> chart: it reads your
-      total, not which cards made it.
+      {{ rules.decks }}-deck shoe with the dealer's upcard removed — and, on the pair and soft
+      rows, your own two cards too, since those rows name them. It is a
+      <strong class="text-neutral-200">total-dependent</strong> chart: a hard row reads your total,
+      not which cards made it.
       <template v-if="rules.decks === 1">
         Single-deck cells it is known to miss: 7,7 vs 10 and A,7 vs 2, and hard 8 against 5 or 6 —
         the book doubles all three of the latter and this chart hits. A first-order model reaches
         most of single deck's composition-dependent plays, not all of them, so treat the one-deck
         chart as a guide rather than a book.
+      </template>
+      <template v-else-if="rules.decks === 2">
+        Two-deck cells it is known to miss, all near-ties: it doubles A,6 vs 2{{ rules.dealerHitsSoft17 ? '' : ' and A,3 vs 4' }}
+        where the book hits, and it hits hard 9 vs 2 where the book doubles.
+      </template>
+      <template v-else-if="rules.decks === 8 && !rules.dealerHitsSoft17">
+        One cell differs from the published chart: A,2 vs 5, which the book doubles and this chart
+        hits. Dealt from eight decks the two plays are worth the same to four decimal places.
       </template>
     </p>
   </div>

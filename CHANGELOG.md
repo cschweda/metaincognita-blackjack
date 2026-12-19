@@ -18,6 +18,25 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
 
 ### Fixed
 
+- **Whole-app assessment, 2026-12-19.**
+  - **16 v 10 and 16 v 9 never stand over a surrender that is on offer.** The count indices told
+    the coach to stand at TC +4 / +5 on a two-card 16 where late surrender was available.
+    Standing gets worse as the count rises (−0.540 at TC 0, −0.559 at +4), so it never beats
+    surrender's −0.5. The stand index still applies once surrender is gone (a three-card 16).
+  - **The phone table shows the cards it counts.** Companions' hands were chips with a total, so
+    the running count moved on cards nobody could see. Each companion card is now shown. The
+    coach and count panels sat on top of the dealer's cards; they are below the felt now.
+  - **Side bets and the dealer's total are on the felt.** Each side wager shows its stake while
+    it rides and its result once it settles (it was in History only). The dealer's hand has a
+    total, and the announcement line sits on a dark plate rather than over the felt lettering.
+  - **The Bet Lab measures 300,000 rounds, not 2,000.** With 2,000 the default ramp's EV/hour
+    came out between $6 and $20 depending on the seed; the fixed seed repeated one figure. It
+    now holds within about 5%, and the panel says how many rounds it used.
+  - **A,2 v 5 doubles in shoe games.** Two-card soft rows now take their own two cards out of
+    the shoe, as pair rows do. That also reaches A,2 v 4, A,3 v 4 and A,6 v 2 at one deck.
+    Checked against an exact card-by-card calculation; three near-ties still differ (A,2 v 5 at
+    eight decks S17, and A,3 v 4 and A,6 v 2 at two decks) and the chart says so under itself.
+
 - **Open items from the December assessment, 2026-12-12.**
   - **Reloads while the table is presenting.** The engine plays an input out at once and the
     felt catches up; the session was only saved when it had. A reload in between went back to
