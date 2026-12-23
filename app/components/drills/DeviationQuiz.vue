@@ -56,6 +56,7 @@ const question = ref<Question>(makeQuestion())
 const verdict = ref<{ correct: boolean, explanation: string } | null>(null)
 const { streak, best, grade } = useDrillStreak('deviation-quiz')
 const { srText, focusEl, announce, clear } = useDrillFeedback()
+useDrillSounds(() => verdict.value?.correct)
 
 const options = computed(() => {
   const devLabel = question.value.dev.play.replace('-', ' ')

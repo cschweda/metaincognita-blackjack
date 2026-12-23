@@ -17,6 +17,17 @@ const NAV = [
   { to: '/lab', label: 'Bet Lab', icon: 'i-lucide-flask-conical' }
 ]
 
+// The casino is around you on the setup page and at the table, not on the reading pages.
+watch(() => route.path, path => setOnFloor(/^\/(table\/?)?$/.test(path)), { immediate: true })
+let stopAudio = (): void => {}
+onMounted(() => {
+  stopAudio = initCasinoAudio()
+})
+onBeforeUnmount(() => {
+  stopAudio()
+  setOnFloor(false)
+})
+
 function handleBack() {
   showLeaveConfirm.value = true
 }
@@ -45,14 +56,14 @@ function subPageBack() {
         />
         <button
           v-if="onTable"
-          class="flex items-center gap-1 text-xs text-neutral-400 transition-colors hover:text-neutral-200"
+          class="flex min-h-6 min-w-6 items-center justify-center gap-1 text-xs text-neutral-400 transition-colors hover:text-neutral-200"
           @click="handleBack"
         >
           <UIcon
             name="i-lucide-arrow-left"
             class="h-3.5 w-3.5"
           />
-          <span>Leave table</span>
+          <span class="sr-only sm:not-sr-only">Leave table</span>
         </button>
         <button
           v-else-if="!isSetup"
@@ -73,15 +84,18 @@ function subPageBack() {
           <span class="text-[var(--accent-gold)]/70">Blackjack</span> Trainer
         </span>
       </div>
-      <div
-        v-if="store.sessionActive && !isSetup"
-        class="flex items-center gap-2 text-xs text-neutral-400"
-      >
-        <span>Bankroll</span>
-        <span
-          class="font-mono font-semibold text-[var(--accent-cream)]"
-          data-testid="nav-bankroll"
-        >{{ formatCents(store.bankroll) }}</span>
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div
+          v-if="store.sessionActive && !isSetup"
+          class="flex items-center gap-2 text-xs text-neutral-400"
+        >
+          <span class="sr-only sm:not-sr-only">Bankroll</span>
+          <span
+            class="font-mono font-semibold text-[var(--accent-cream)]"
+            data-testid="nav-bankroll"
+          >{{ formatCents(store.bankroll) }}</span>
+        </div>
+        <SoundSwitches />
       </div>
     </nav>
 

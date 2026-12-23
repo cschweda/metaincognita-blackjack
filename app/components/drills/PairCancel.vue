@@ -18,6 +18,7 @@ const picked = ref(0)
 const correct = ref(false)
 const { streak, best, grade } = useDrillStreak('pair-cancel')
 const { srText, focusEl, announce, clear } = useDrillFeedback()
+useDrillSounds(() => phase.value === 'verdict' ? correct.value : undefined, () => pair.value)
 
 const verdictHeadline = computed(() => correct.value
   ? `✓ net ${net.value > 0 ? '+' : ''}${net.value}`
