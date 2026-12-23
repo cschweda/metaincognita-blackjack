@@ -4,7 +4,7 @@
 
 # Blackjack Trainer
 
-![Version](https://img.shields.io/badge/version-0.5.0-d4a847)
+![Version](https://img.shields.io/badge/version-0.6.0-d4a847)
 ![Tests](https://img.shields.io/badge/tests-passing-16a34a)
 ![E2E](https://img.shields.io/badge/playwright-e2e-2ead33)
 ![Nuxt](https://img.shields.io/badge/nuxt-4-00dc82)
@@ -29,6 +29,9 @@ counting practice on rules taken from official gaming-commission documents, not 
   where it reads "~even" rather than inventing a sign it cannot resolve
 - **Casino procedure or quick play** — paced card-by-card dealing with dealer announcements,
   burn/cut-card/penetration mechanics, or instant resolution; one engine underneath
+- **Sounds like a casino** — cards, chips, the shuffle and the result, with a crowd around you on
+  the setup page and at the table. Two switches in the top bar, Game sound and Casino crowd, turn
+  each off separately; both start on and your choice is remembered
 - **Real-time advisor** — coach / feedback / exam intensities, EV table per decision, mistake
   cost in dollars, count deviations (Illustrious 18 + Fab 4) behind an advanced toggle
 - **Round verdicts where your eyes are** — a big WIN/LOSE banner on the felt and an advisor

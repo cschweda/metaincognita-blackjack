@@ -5,6 +5,19 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
 
 ## [Unreleased]
 
+## [0.6.0] — 2026-12-23
+
+### Added
+
+- **Sound, with two switches in the top bar.** Game sound: a card for every card dealt, the
+  dealer's hole card turned over, chips for bets, doubles, splits, insurance and buy-ins, the
+  shuffle, a bell when the coach corrects a play, and a result that follows your net money for the
+  round (side bets and insurance included). The result waits until the table shows it, and
+  companions' results are silent. Quick play makes one sound at a time. The drills sound new
+  cards and right and wrong answers. Casino crowd: a casino floor around you on the setup page
+  and at the table, not on the reading pages. Both start on and are remembered; browsers keep a
+  page silent until the first click or key press.
+
 ### Changed
 
 - **Out of chips offers a buy-in.** When the bankroll falls below the table minimum the table

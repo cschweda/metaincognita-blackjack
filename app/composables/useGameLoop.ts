@@ -75,6 +75,8 @@ const liveText = ref('')
 const outcomeLive = ref('')
 const queueIdle = ref(true)
 const trayFill = ref(0)
+/** Shuffles shown so far: the table sounds listen for the next one. */
+const shuffles = ref(0)
 /** Bumped whenever the module-level game is attached/detached — reactive bridge for computeds. */
 const gameGen = ref(0)
 let announceId = 0
@@ -122,6 +124,7 @@ export function __resetGameLoopForTests(): void {
   outcomeLive.value = ''
   queueIdle.value = true
   trayFill.value = 0
+  shuffles.value = 0
   milestones = freshMilestones(0)
   __resetCountingForTests()
 }
@@ -201,6 +204,7 @@ function applyEvent(e: GameEvent): void {
       break
     case 'shuffle':
       countShuffle()
+      shuffles.value++
       pushAnnouncement('Shuffling the shoe')
       updateTrayFill()
       if (useBlackjackStore().settings?.flair) {
@@ -899,7 +903,7 @@ export function useGameLoop() {
   }
 
   return {
-    phase, dealerRow, spotsView, announcements, liveText, outcomeLive, queueIdle, trayFill,
+    phase, dealerRow, spotsView, announcements, liveText, outcomeLive, queueIdle, trayFill, shuffles,
     canAct, legalActions, heroSpotId, inPlay, hasGame, heroTurn, lastDecision, shuffleDue, bustedOut,
     startSession, restoreSession, beginRound, act, heroInsurance, endSession, setExposeMuckedHole, buyIn
   }

@@ -45,6 +45,7 @@ const tier = computed(() => {
 })
 
 const { srText, focusEl, announce, clear } = useDrillFeedback()
+useDrillSounds(() => phase.value === 'verdict' ? correct.value : undefined, () => current.value)
 
 /** The cards on show, spoken. The advance button's label ("Reveal the next card") REPLACES its
  *  contents for assistive tech, so the cards inside it were never read: the drill could not be

@@ -105,6 +105,7 @@ function onAct(action: Action): void {
 }
 
 function onInsurance(decision: number | 'even-money' | null): void {
+  if (typeof decision === 'number') sounds.insured()
   loop.heroInsurance(decision)
 }
 
@@ -151,7 +152,11 @@ watch(betweenRounds, (v) => {
 // Keyboard map (spec §6): H/S/D/P/R act, B rebet, Space deal
 const studyMode = ref(false)
 
-const actionBar = ref<{ rebet: () => void, deal: () => void } | null>(null)
+const actionBar = ref<{ rebet: () => void, deal: () => void, mainBet: number, sideStakes: Partial<Record<SideBetKind, number>> } | null>(null)
+const sounds = useTableSounds(() => {
+  const bar = actionBar.value
+  return bar ? Object.values(bar.sideStakes).reduce((sum, v) => sum + (v ?? 0), bar.mainBet) : 0
+})
 const KEYS: Record<string, Action> = { h: 'hit', s: 'stand', d: 'double', p: 'split', r: 'surrender' }
 const NATIVE_SPACE = 'button, a[href], summary, [role="button"], [role="switch"], [role="checkbox"], [role="tab"], [role="slider"]'
 
