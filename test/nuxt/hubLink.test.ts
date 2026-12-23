@@ -22,7 +22,7 @@ describe('hub exit', () => {
   it('is a real anchor to the hub, not a router push', async () => {
     const w = await mountSuspended(AppHubLink)
     expect(w.element.tagName).toBe('A')
-    expect(w.get(HUB).attributes('href')).toBe('https://metaincognita.com')
+    expect(w.get(HUB).attributes('href')).toBe('https://metaincognita.com/#casino-table-games')
     // a router link would keep the player inside the SPA; this has to leave it
     expect(w.findAllComponents({ name: 'RouterLink' })).toHaveLength(0)
     expect(w.findAllComponents({ name: 'NuxtLink' })).toHaveLength(0)
