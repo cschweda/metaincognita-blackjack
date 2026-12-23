@@ -210,7 +210,7 @@ system, typography, layout, and component patterns. Summary of the non-negotiabl
   (History · Analysis · Learn · Drills), version string, and GitHub link; "leave" always
   confirms before destroying a session.
 - **The hub exit** (`AppHubLink`, canonical in **slots**): a gold `METAINCOGNITA` wordmark
-  linking to `https://metaincognita.com` — the floor every game hangs off. Nine games hung off
+  linking to `https://metaincognita.com/#casino-table-games` — the floor every game hangs off. Nine games hung off
   that hub for months and not one of them linked home; a player deep in a cabinet had no way
   out but the browser's back button. The rules:
   - a **real `<a href>`**, never a router push — it leaves the SPA;
