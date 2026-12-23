@@ -32,6 +32,7 @@ const entered = ref<number | null>(null)
 const correct = ref(false)
 const { streak, best, grade } = useDrillStreak(() => `count-${level.value.id}`)
 const { srText, focusEl, announce, clear } = useDrillFeedback()
+useDrillSounds(() => phase.value === 'result' ? correct.value : undefined, () => current.value)
 let timer: ReturnType<typeof setInterval> | null = null
 
 const verdictText = computed(() => phase.value === 'result'

@@ -79,6 +79,7 @@ const situation = ref<Situation>(randomSituation())
 const verdict = ref<{ chosen: Action | null, correct: boolean, book: Action } | null>(null)
 const { streak, grade } = useDrillStreak('strategy-flash')
 const { srText, focusEl, announce, clear } = useDrillFeedback()
+useDrillSounds(() => verdict.value?.correct, () => situation.value)
 
 const verdictMessage = computed(() => {
   const v = verdict.value

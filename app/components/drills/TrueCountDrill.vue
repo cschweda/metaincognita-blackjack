@@ -23,6 +23,7 @@ const entered = ref<number | null>(null)
 const verdict = ref<{ correct: boolean, actual: number } | null>(null)
 const { streak, best, grade } = useDrillStreak('true-count')
 const { srText, focusEl, announce, clear } = useDrillFeedback()
+useDrillSounds(() => verdict.value?.correct)
 
 const verdictText = computed(() => verdict.value
   ? `${verdict.value.correct ? '✓' : '✗'} TC = ${question.value.rc} ÷ ${question.value.decksRemaining} = ${verdict.value.actual.toFixed(1)}`
