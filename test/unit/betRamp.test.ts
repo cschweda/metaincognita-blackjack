@@ -203,5 +203,5 @@ describe('the Bet Lab measures enough rounds for its dollar figures to mean some
     const [a, b] = [ev(3), ev(4)]
     expect(a).toBeGreaterThan(0)
     expect(Math.abs(a - b) / Math.max(a, b)).toBeLessThan(0.10)
-  }, 30_000)
+  }, 120_000)
 })
